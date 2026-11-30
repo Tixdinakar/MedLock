@@ -303,6 +303,18 @@ EXTRA_ABB = {
  "kromozom-yapisi-ve-topoizomerazlar-notu": [("TTAGGG", "telomer tekrar dizisi"), ("+ yüklü", "pozitif yüklü (histonlar)"), ("DNA", "deoksiribonükleik asit")],
  "ekg-ve-eeg": [("mV", "milivolt (EKG sinyali)"), ("μV", "mikrovolt (EEG sinyali)"), ("P · T", "EKG'de kulakçık depolarizasyonu · karıncık repolarizasyonu dalgası")],
  "stres-el-notu": [("Faz 1–3", "Genel Adaptasyon Sendromu evreleri: alarm, direnç, tükenme")],
+ "nukleotid-metabolizmasi-konu-anlatimi": [("cAMP", "siklik 3′,5′-AMP (hücre içi sinyal molekülü)"), ("PPᵢ", "pirofosfat (iki fosfat)"),
+  ("A · G · C · T · U", "adenin · guanin · sitozin · timin · urasil"), ("P", "fosfat grubu"), ("2′, 3′, 5′", "pentozun 2., 3., 5. karbonu")],
+ "okaryotlarda-gen-aktivitesinin-duzenlenm-2": [("TATA · CAAT · GC kutusu", "promotordaki upstream elemanlar (adını dizisinden alır)"),
+  ("RNA Pol II", "mRNA'yı sentezleyen RNA polimeraz II"), ("bç", "baz çifti"), ("aa", "amino asit"),
+  ("HSP", "ısı şok proteini"), ("HSF", "ısı şok faktörü"), ("TAB", "TATA kutusuna bağlanan proteinler"),
+  ("HTH", "heliks-dönüş-heliks motifi"), ("bZIP", "bazik lösin fermuarı motifi"), ("Sp1", "çinko parmaklı memeli transkripsiyon faktörü"),
+  ("CBP/p300", "histon asetiltransferaz (HAT) aktivitesi olan ko-aktivatörler"), ("DNMT1 · DNMT3A/3B", "DNA metiltransferazlar: koruyucu · yeni metilasyon kuran"),
+  ("dCas9", "kesme yeteneği kapatılmış Cas9"), ("CRISPRa", "dCas9 ile geni kesmeden açma"), ("KRAB", "susturucu efektör domain"),
+  ("FSHD", "fasiyoskapulohumeral kas distrofisi"), ("DUX4", "FSHD'de susturulması hedeflenen gen"), ("EPI-321", "DUX4'ü epigenetik olarak susturan deneysel tedavi"),
+  ("T-ALL", "T hücreli akut lenfoblastik lösemi"), ("AIRE", "otoimmün regülatör (transkripsiyon faktörü)"), ("NF-κB", "immün yanıtta etkili transkripsiyon faktörü"),
+  ("MODY", "gençlerde görülen erişkin tipi diyabet (tek gen kaynaklı)"), ("5-metilsitozin", "5. karbonuna metil eklenmiş sitozin"),
+  ("7-metilguanozin", "mRNA'nın 5′ başlığı (cap)"), ("poli-A", "mRNA'nın 3′ ucundaki adenin kuyruğu")],
 }
 DROP_ABB = {"MOR", "HT", "AB", "YY", "MG", "DL", "SES", "PDF"}
 
