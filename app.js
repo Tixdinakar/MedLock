@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.0";
+const VERSION = "2.1";
 const CHANGES = [
+  { v: "2.1", d: "2026-12-01", l: [
+    "Testte şık kutuları küçüldü, soru ekrana daha rahat sığıyor",
+    "Her şıkkın yanında iki küçük kutu: ? ile \"bu şıktan emin değilim\" diye işaretle (sarı), ✕ ile şıkkı ele (üstü çizilir). Tekrar dokununca kalkar; cevabını etkilemez",
+  ] },
   { v: "2.0", d: "2026-11-27", l: [
     "Soru çözerken Ara ver: üstteki düğmeyle süre durur, soru gizlenir; Devam et ile kaldığın yerden sürer. Arada geçen süre çalışma süresine sayılmaz",
     "Ders sayfası sadeleşti: her konu tek kart; slayt, not, kart ve sorular kartın altındaki düğmelerde. Üstte tek satır \"Bütün konulardan soru çöz\"; arama ve süzgeçler sağ üstteki büyüteçte",
@@ -163,7 +167,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "bfd693f0f3";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "028e33adbe";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
