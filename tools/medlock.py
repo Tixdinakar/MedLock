@@ -857,7 +857,7 @@ def check(V):
 # ---------- şifresiz içerik denetimi (şifre gerekmez) ----------
 ALLOWED = {"index.html", "app.js", "app.css", "engine.html", "sw.js", "manifest.webmanifest", "v.json", "k.json",
            "robots.txt", "README.md", "CLAUDE.md", ".gitignore", ".nojekyll"}
-ALLOWED_RE = re.compile(r"^(icons/[\w.-]+\.png|tools/[\w.-]+\.(py|sh|js)|tools/hooks/[\w.-]+)$")
+ALLOWED_RE = re.compile(r"^(icons/[\w.-]+\.png|tools/[\w.-]+\.(py|sh|js)|tools/hooks/[\w.-]+|\.claude/agents/[\w.-]+\.md)$")
 SECRET_RE = re.compile(rb"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,})")
 PLAIN_MAGIC = (b"%PDF", b"\x1f\x8b\x08", b"RIFF", b"\x89PNG", b"\xff\xd8\xff", b"PK\x03\x04", b"ID3\x03", b"ID3\x04",
                b"<!doctype", b"<!DOCTYPE", b"<html", b"\x00\x00\x00\x18ftyp", b"\x00\x00\x00\x20ftyp")
