@@ -354,14 +354,10 @@ html.mlfs body.dock-r .sheet.docked .sheet-head{padding-right:56px}
 .pausebox p{margin:0 0 6px;color:var(--muted)}
 .pausebox .pz-n{font-size:13px;margin-bottom:18px}
 .pausebox .btn{min-width:180px;justify-content:center;text-align:center}
-/* 2.1: daha küçük şık kutuları; şık başına emin değilim (?) ve eleme (✕) */
-html .opts{gap:6px}
-html .opt{font-size:15.5px;padding:7px 10px;gap:10px;border-radius:9px;grid-template-columns:26px minmax(0,1fr)}
-html .bub{width:26px;height:26px;font-size:12px}
-@media (min-width:1000px){html .opt{font-size:16.5px;padding:8px 12px;grid-template-columns:28px minmax(0,1fr)}html .bub{width:28px;height:28px}}
-.optrow{display:flex;gap:5px;align-items:stretch}
+/* 2.1: şık başına emin değilim (?) ve eleme (✕); 2.1.1: şıklar eski boyutunda, araç kutuları küçük */
+.optrow{display:flex;gap:4px;align-items:center}
 .optrow .opt{flex:1;min-width:0}
-.otool{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:34px;border:1px solid var(--line);border-radius:9px;display:grid;place-items:center;font:700 14px var(--f-ui,system-ui);color:var(--muted);background:var(--surface);-webkit-tap-highlight-color:transparent}
+.otool{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:26px;height:26px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font:700 12px var(--f-ui,system-ui);color:var(--muted);background:var(--surface);-webkit-tap-highlight-color:transparent}
 .otool.u.on{background:#f5b301;border-color:#f5b301;color:#3a2a00}
 .otool.x.on{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .opt.elim>span:last-child{text-decoration:line-through;opacity:.45}
