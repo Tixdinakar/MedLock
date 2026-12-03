@@ -137,7 +137,7 @@ Amaç: mevcut sorulardaki kopyaları ve hatalı soruları ayıklamak (Buğra'nı
 - [ ] K2 Biyofizik (199) + Anatomi (71)
 - [ ] Karma/kurul provasında bilgi etiketi: sorulardaki `bt` (etiketler) ve `ba` (açı) alanlarıyla benzerlik ≥ 0.4 olan iki soru aynı denemeye girmez, 0.25–0.4 arası arka arkaya gelmez (benzerlik formülü denetçi dosyasında). K2 taraması bitince, sınavdan önce. Tıbbi Biyoloji soruları `bt`'siz yüklendi: bu adımda etiketlerini çıkar.
 - [ ] K1 dersleri (Biyokimya, Biyofizik, Tıp Tarihi): yarıyıl tatili (4–8 Oca) ya da K3 başı; final için.
-- [ ] Sonraki aşama (3 Ara, Buğra: "bu iş bittikten sonra"): soruların kendi içindeki kalitesi (zayıf çeldirici, cevabı belli eden ipuçları, fazla ayrıntıcılık, açı çeşitliliği) ve soru havuzunun genişliği (az sorulu ya da hiç sorulmamış konular). Ayrıntıları başlarken Buğra'yla konuş.
+- [ ] Sonraki aşama (3 Ara, Buğra: "bu iş bittikten sonra"): soruların kendi içindeki kalitesi (kaynağa uyum; ses kaydı vurgularına uyum: hocanın "çıkar/sorarım", "önemli", "sormam/çıkmaz" dediği yerler soruda doğru ağırlıkta mı; çıkmışların tarzını, zorluğunu ve konu dağılımını temel alma; zayıf çeldirici, cevabı belli eden ipuçları, fazla ayrıntıcılık, açı çeşitliliği) ve soru havuzunun genişliği (az sorulu ya da hiç sorulmamış konular). Ayrıntıları başlarken Buğra'yla konuş.
 Ortak/seçmeli derslere dokunma.
 
 Bir dersin akışı:
