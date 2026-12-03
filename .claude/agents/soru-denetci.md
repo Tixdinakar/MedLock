@@ -40,10 +40,11 @@ Her soru için çıkar:
 - **Açı (biri):** `tanım` (X nedir/hangisidir), `işlev` (görevi), `sonuç` (olmazsa/artarsa ne olur), `karşılaştırma` (X ile Y farkı), `sınıflama/eşleştirme`, `yanlışı bul` (hangisi yanlıştır/değildir), `sıralama/süreç`, `hesap`, `şekil/örnek-vaka`.
 
 Benzerlik (aynı dersteki her soru çifti, yeni testte: yeni sorular hem kendi aralarında hem dersin bütün mevcut sorularıyla):
-- Etiket örtüşmesi = ortak etiketlerin ağırlıkları toplamı / iki sorunun bütün etiketlerinin ağırlıkları toplamı. Ağırlık: etiket dersin sorularında ne kadar nadirse o kadar yüksek (ör. ağırlık = 1 / o etiketi taşıyan soru sayısı). "replikasyon" gibi geniş etiket az, "Okazaki" gibi dar etiket çok sayılır.
-- Açı aynıysa benzerlik = örtüşme; açı farklıysa örtüşme × 0.5.
+- Etiket örtüşmesi = ortak etiketlerin ağırlıkları toplamı / iki sorunun bütün etiketlerinin ağırlıkları toplamı. Ağırlık: etiket dersin sorularında ne kadar nadirse o kadar yüksek (ağırlık = 1 / √(o etiketi taşıyan soru sayısı)). "replikasyon" gibi geniş etiket az, "Okazaki" gibi dar etiket çok sayılır.
+- Açı aynıysa benzerlik = örtüşme; açı farklıysa örtüşme × 0.7. Aynı bilgiyi tersten sormak ("X neyi yapar?" ↔ "Y'yi hangisi yapar?") farklı açı sayılmaz.
 - Kök ve doğru şık neredeyse aynı metinse açıya bakmadan 1.0.
-- **≥ 0.6 kopya**, **0.3–0.6 gri bölge**, **< 0.3 farklı**. Eşikler deneme aşamasında; sınırdaki kararları gerekçesiyle yaz ki Buğra eşiği ayarlayabilsin.
+- **≥ 0.4 kopya**, **0.25–0.4 gri bölge**, **< 0.25 farklı** (3 Ara: ilk taramada 0.6/0.5/1/n gevşek kaldı, gerçek kopyaların çoğu elle yakalandı). Formül puanına ek olarak kendi hükmünü de yaz; ikisi ayrışırsa hükmünü gerekçelendir.
+- Ayrıca: bir sorunun şıkkı, kökü ya da açıklaması aynı testteki başka bir sorunun cevabını söylüyorsa "sızıntı" olarak ayrı listele.
 
 Kopya çiftinde hangisinin kalacağını öner (daha iyi yazılmış olan, ya da eski olan). Kopyayı gerçekten farklı bir açıya çevirmek mümkünse nasıl çevrileceğini tek cümleyle öner; mümkün değilse "açı yok, silinmeli" de.
 
