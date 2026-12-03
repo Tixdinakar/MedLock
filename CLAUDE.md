@@ -132,7 +132,7 @@ Gelen yorumlar: Kanser ve Kök Hücre vize denemesi ve ön testi "Fazla ayrınt�
 Amaç: mevcut sorulardaki kopyaları ve hatalı soruları ayıklamak (Buğra'nın öğrenmesi soru çözmeye dayanıyor; kopya soru yanlış "öğrendim" hissi verir). Sıra K2 sınavına (25.12) göre; günde bir ders (limit), oturum açılınca ilk bekleyen adımdan devam et ve bitince işaretle:
 - [x] Tıbbi Biyoloji ve Genetik, K1 + K2 (3 Ara: 482 → 418 soru; 26 soru çevrildi)
 - [x] K2 Biyokimya (3 Ara: 327 → 250 soru; derleme 182→156, enzim 40→28, redoks den 50→38, mini 30→10, termo 25→18; 2 çevrildi; sorulara `bt`/`ba` yazıldı)
-- [ ] K2 Davranış Bilimleri (291)
+- [x] K2 Davranış Bilimleri (3 Ara: 291 → 235 soru; derleme 190→170, den1 60→43, den2 41→22; 9 çevrildi)
 - [ ] K2 Biyoistatistik (207)
 - [ ] K2 Biyofizik (199) + Anatomi (71)
 - [ ] Karma/kurul provasında bilgi etiketi: sorulardaki `bt` (etiketler) ve `ba` (açı) alanlarıyla benzerlik ≥ 0.4 olan iki soru aynı denemeye girmez, 0.25–0.4 arası arka arkaya gelmez (benzerlik formülü denetçi dosyasında). K2 taraması bitince, sınavdan önce. Tıbbi Biyoloji soruları `bt`'siz yüklendi: bu adımda etiketlerini çıkar.
