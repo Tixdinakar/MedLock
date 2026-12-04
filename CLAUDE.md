@@ -133,10 +133,11 @@ Amaç: mevcut sorulardaki kopyaları ve hatalı soruları ayıklamak (Buğra'nı
 - [x] Tıbbi Biyoloji ve Genetik, K1 + K2 (3 Ara: 482 → 418 soru; 26 soru çevrildi)
 - [x] K2 Biyokimya (3 Ara: 327 → 250 soru; derleme 182→156, enzim 40→28, redoks den 50→38, mini 30→10, termo 25→18; 2 çevrildi; sorulara `bt`/`ba` yazıldı)
 - [x] K2 Davranış Bilimleri (3 Ara: 291 → 235 soru; derleme 190→170, den1 60→43, den2 41→22; 9 çevrildi)
-- [ ] K2 Biyoistatistik (207)
+- [ ] K2 Biyoistatistik (207; 4 Ara kapsam taramasıyla 24 soru eklendi. Bakılacak: tk-015 ile bs2den1-030 aynı soru; anne ölüm oranı s. 14 ve s. 28'de farklı tanımlı, nh-006 s. 28'e göre)
 - [ ] K2 Biyofizik (199) + Anatomi (71)
 - [ ] Karma/kurul provasında bilgi etiketi: sorulardaki `bt` (etiketler) ve `ba` (açı) alanlarıyla benzerlik ≥ 0.4 olan iki soru aynı denemeye girmez, 0.25–0.4 arası arka arkaya gelmez (benzerlik formülü denetçi dosyasında). K2 taraması bitince, sınavdan önce. Tıbbi Biyoloji soruları `bt`'siz yüklendi: bu adımda etiketlerini çıkar.
 - [ ] K1 dersleri (Biyokimya, Biyofizik, Tıp Tarihi): yarıyıl tatili (4–8 Oca) ya da K3 başı; final için.
+- [x] Kapsam taraması (4 Ara, Buğra "Tara" dedi): K2'nin 41 destesi alt başlık alt başlık mevcut sorulara karşı işaretlendi, sorusuz başlıklara soru yazılıp denetçiden geçirildi: Biyokimya +35, Tıbbi Biyoloji +28 (ayrıca İmmunogenetik ve Karbonhidrat tamamlandı), Davranış +38, Biyoistatistik +24, Biyofizik +24, Anatomi +23 (yeni id'ler `<önek>-tNNN`).
 - [ ] Sonraki aşama (3 Ara, Buğra: "bu iş bittikten sonra"): soruların kendi içindeki kalitesi (kaynağa uyum; ses kaydı vurgularına uyum: hocanın "çıkar/sorarım", "önemli", "sormam/çıkmaz" dediği yerler soruda doğru ağırlıkta mı; çıkmışların tarzını, zorluğunu ve konu dağılımını temel alma; zayıf çeldirici, cevabı belli eden ipuçları, fazla ayrıntıcılık, açı çeşitliliği) ve soru havuzunun genişliği (az sorulu ya da hiç sorulmamış konular). Ayrıntıları başlarken Buğra'yla konuş.
 Ortak/seçmeli derslere dokunma.
 
@@ -169,7 +170,7 @@ Tekrardan çıkarılan dersler (1.6.2): Tekrar sayfasında her dersin satırınd
 ## Anatomi Latincesi (#/sozluk)
 `tools/anatomi.py`: genel anatomi Latincesi (ders kaynağı değil, uygulamada böyle yazıyor; Buğra bunu açıkça istedi): kelimeler (isim/sıfat, kategori, Türkçe anlam ve -in/iyelik biçimleri), örnek terimler (`EX`, Latince + doğru Türkçe adı), dilbilgisi dersleri. `python3 tools/anatomi.py` örneklerin hepsi çözülüyor mu diye bakar.
 - Blob `d/<hid("anatomi")>`, katalogda `lat`. `index`/`add-doc` her seferinde yeniden kurar ve slaytlardaki Latince terimleri tarar (`sl`, sayfa dizini `pg`; slayt görünümünde sözlük düğmesi çıkar).
-- Anatomi/Histoloji slaytları gelince: slaytta geçen ama çözülemeyen kelimeleri (`anatomi.py` içinde N/A listelerine) ekle; testlerde yine yalnız slayt kaynak olur. 24 Kas: Deniz Ay'ın 5 destesindeki 78 kelime eklendi (anlamlar slayttan). Slaytlarda cins hataları var (os "Masc.", systema "Fem.", funiculus "Fem."); sözlük ve kartlar doğrusunu kullanır (slayt 155: os neutrum). latinceye-giris s. 84'te "Crus (Fem)" yanlış, crus neutrum.
+- Anatomi/Histoloji slaytları gelince: slaytta geçen ama çözülemeyen kelimeleri (`anatomi.py` içinde N/A listelerine) ekle; testlerde yine yalnız slayt kaynak olur. 24 Kas: Deniz Ay'ın 5 destesindeki 78 kelime eklendi (anlamlar slayttan). Slaytlarda cins hataları var (os "Masc.", systema "Fem.", funiculus "Fem."); sözlük ve kartlar doğrusunu kullanır (slayt 155: os neutrum). latinceye-giris s. 84'te "Crus (Fem)" yanlış, crus neutrum. 4 Ara taramasında da: foramen "Fem." (anatomide-sik-kullanilan-terimler s. 4), systema "Fem." (latince-sifatlar s. 48), "Corpus cavernosus" (latince-sifatlar s. 70; doğrusu cavernosum).
 - Eski kök sözlüğü (`kokler.py`, `lex`) "Kökler" sekmesinde durur. Tekrar anahtarları: `lex|<kök>`, `lat|w:<kelime>`, `lat|t:<terim>`.
 
 ## Denetim
