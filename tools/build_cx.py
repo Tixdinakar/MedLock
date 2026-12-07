@@ -25,7 +25,7 @@ SPEC = {
     # Kurul 2 (7 Ara 2026): kaynak PDF'ler Komite 2 çıkmışlarından derse göre ayrıldı; yalnız K2 desteleriyle eşleşir
     "bk2": dict(file="bk2.json", id="bk-k2-cikmis", course="Biyokimya", code="bk", hoca="Nesrin Özcanlı", kurul="k2", elendi=91,
                 src="biyokimya-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
-    "tb2": dict(file="tb2.json", id="tb-k2-cikmis", course="Tıbbi Biyoloji ve Genetik", code="tb", hoca="Zeynep Akbulut", kurul="k2",
+    "tb2": dict(file="tb2.json", id="tb-k2-cikmis", course="Tıbbi Biyoloji ve Genetik", code="tb", hoca="Zeynep Akbulut", kurul="k2", elendi=38,
                 src="tibbi-biyoloji-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
     "bf2": dict(file="bf2.json", id="bf-k2-cikmis", course="Biyofizik", code="bf", hoca="Esra M. Aydoğmuş", kurul="k2",
                 src="biyofizik-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
