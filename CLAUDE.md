@@ -134,7 +134,7 @@ Amaç: mevcut sorulardaki kopyaları ve hatalı soruları ayıklamak (Buğra'nı
 - [x] Tıbbi Biyoloji ve Genetik, K1 + K2 (3 Ara: 482 → 418 soru; 26 soru çevrildi)
 - [x] K2 Biyokimya (3 Ara: 327 → 250 soru; derleme 182→156, enzim 40→28, redoks den 50→38, mini 30→10, termo 25→18; 2 çevrildi; sorulara `bt`/`ba` yazıldı)
 - [x] K2 Davranış Bilimleri (3 Ara: 291 → 235 soru; derleme 190→170, den1 60→43, den2 41→22; 9 çevrildi)
-- [ ] K2 Biyoistatistik (207; 4 Ara kapsam taramasıyla 24 soru eklendi. Bakılacak: tk-015 ile bs2den1-030 aynı soru; anne ölüm oranı s. 14 ve s. 28'de farklı tanımlı, nh-006 s. 28'e göre)
+- [x] K2 Biyoistatistik (7 Ara: 231 → 173 soru; derleme 145→115, den1 59→36, tablo-grafik 27→22; 3 çevrildi (tg-009r, fd-002r, fd-014r); 3 sızıntı giderildi; bs2den1-030 tk-015'in kopyasıydı, silindi; nh-006 doğru, slaytlar s. 14 ile s. 28'de tutarsız, açıklamada yazıyor; sorulara `bt`/`ba` yazıldı)
 - [ ] K2 Biyofizik (199) + Anatomi (71)
 - [ ] Karma/kurul provasında bilgi etiketi: sorulardaki `bt` (etiketler) ve `ba` (açı) alanlarıyla benzerlik ≥ 0.4 olan iki soru aynı denemeye girmez, 0.25–0.4 arası arka arkaya gelmez (benzerlik formülü denetçi dosyasında). K2 taraması bitince, sınavdan önce. Tıbbi Biyoloji soruları `bt`'siz yüklendi: bu adımda etiketlerini çıkar.
 - [ ] K1 dersleri (Biyokimya, Biyofizik, Tıp Tarihi): yarıyıl tatili (4–8 Oca) ya da K3 başı; final için.
