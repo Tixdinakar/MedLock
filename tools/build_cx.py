@@ -27,9 +27,9 @@ SPEC = {
                 src="biyokimya-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
     "tb2": dict(file="tb2.json", id="tb-k2-cikmis", course="Tıbbi Biyoloji ve Genetik", code="tb", hoca="Zeynep Akbulut", kurul="k2", elendi=38,
                 src="tibbi-biyoloji-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
-    "bf2": dict(file="bf2.json", id="bf-k2-cikmis", course="Biyofizik", code="bf", hoca="Esra M. Aydoğmuş", kurul="k2",
+    "bf2": dict(file="bf2.json", id="bf-k2-cikmis", course="Biyofizik", code="bf", hoca="Esra M. Aydoğmuş", kurul="k2", elendi=36,
                 src="biyofizik-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
-    "db2": dict(file="db2.json", id="db-k2-cikmis", course="Davranış Bilimleri", code="db", hoca="Buğra Çetin", kurul="k2",
+    "db2": dict(file="db2.json", id="db-k2-cikmis", course="Davranış Bilimleri", code="db", hoca="Buğra Çetin", kurul="k2", elendi=10,
                 src="davranis-bilimleri-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
 }
 KN = {"k1": "I", "k2": "II", "k3": "III", "k4": "IV"}
