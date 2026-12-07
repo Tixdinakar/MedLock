@@ -22,7 +22,17 @@ SPEC = {
                src="tibbi-biyoloji-kurul-1-cikmislar", title="Kurul 1 Çıkmış Soruları"),
     "bf": dict(file="bf.json", id="bf-k1-cikmis", course="Biyofizik", code="bf", hoca="Esra M. Aydoğmuş",
                src="biyofizik-kurul-1-cikmislar", title="Kurul 1 Çıkmış Soruları"),
+    # Kurul 2 (7 Ara 2026): kaynak PDF'ler Komite 2 çıkmışlarından derse göre ayrıldı; yalnız K2 desteleriyle eşleşir
+    "bk2": dict(file="bk2.json", id="bk-k2-cikmis", course="Biyokimya", code="bk", hoca="Nesrin Özcanlı", kurul="k2", elendi=91,
+                src="biyokimya-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
+    "tb2": dict(file="tb2.json", id="tb-k2-cikmis", course="Tıbbi Biyoloji ve Genetik", code="tb", hoca="Zeynep Akbulut", kurul="k2",
+                src="tibbi-biyoloji-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
+    "bf2": dict(file="bf2.json", id="bf-k2-cikmis", course="Biyofizik", code="bf", hoca="Esra M. Aydoğmuş", kurul="k2",
+                src="biyofizik-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
+    "db2": dict(file="db2.json", id="db-k2-cikmis", course="Davranış Bilimleri", code="db", hoca="Buğra Çetin", kurul="k2",
+                src="davranis-bilimleri-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
 }
+KN = {"k1": "I", "k2": "II", "k3": "III", "k4": "IV"}
 L = ["A", "B", "C", "D", "E"]
 code = sys.argv[1]
 sp = SPEC[code]
@@ -34,7 +44,9 @@ if "--dump" in sys.argv:
     json.dump(qs, open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf8"), ensure_ascii=False, indent=1)
     sys.exit(0)
 src = V.item(sp["src"])
-decks = [it for it in V.cat["items"] if it["c"] == sp["course"] and it["k"] in ("slayt", "not", "ozet")]
+KUR = sp.get("kurul", "k1")
+decks = [it for it in V.cat["items"] if it["c"] == sp["course"] and it["k"] in ("slayt", "not", "ozet")
+         and (KUR == "k1" or it["g"] == KUR)]
 pages = []
 for d in decks:
     for i, t in enumerate(V.get_json(f"d/{d['x']}/t"), 1):
@@ -89,7 +101,7 @@ for n, q in enumerate(qs, 1):
         best = order[0]
     d, pg, text = pages[best]
     quote = q.get("quote") or best_sentence(text, query)
-    ok = not q.get("nos") and bool(quote) and (sc[best] >= 0.15 or bool(q.get("sp")))
+    ok = not q.get("nos") and ((bool(quote) and (sc[best] >= 0.15 or bool(q.get("sp")))) or (KUR != "k1" and bool(q.get("sd"))))
     if ok:
         unit = "slayt" if d["k"] == "slayt" else "sayfa"
         s = f"{d['t']}, {unit} {pg}"
@@ -105,6 +117,8 @@ for n, q in enumerate(qs, 1):
         e += " Slaytta: “" + quote.replace("<", "&lt;") + "”"
     elif not ok:
         e += " <i>Bu sorunun karşılığı ders slaytlarında bulunamadı; konu henüz işlenmemiş olabilir.</i>"
+    if q.get("yer"):
+        e += f"<br><small>Çıkmış: {q['yer']}" + (f" · çıkmışlarda {q['kez']} kez soruldu" if q.get("kez", 1) > 1 else "") + "</small>"
     e += f"<br><small>Çıkmışın aslı: {src['t']}, sayfa {q['pg']}</small>"
     item = {"id": f"{code}cx-{n:03d}", "c": sp["code"], "t": q["t"], "q": q["q"], "p": q.get("p"), "l": q.get("l"),
             "e": e, "s": s, "o": q["o"], "a": q["a"]}
@@ -114,17 +128,18 @@ for n, q in enumerate(qs, 1):
     if "--dry" in sys.argv:
         print(f"{n:3d} {sc[best]:.2f} {L[q['a']]} {s[:55]:55s} | {quote[:70]}")
 
+dropped += sp.get("elendi", 0)  # derleme sırasında ayıklananlar (kaynak dışı, kopya, iki şık doğru)
 topics = []
 for q in data:
     if q["t"] not in topics:
         topics.append(q["t"])
-cfg = {"key": f"cx:{code}:k1:v1", "title": f"{sp['course']} · {sp['title']}", "sub": f"{len(data)} soru",
-       "eyebrow": "Kurul I · çıkmış sorular", "lede": "Önceki yılların sınav ve telafi sorularından derlendi. Her açıklamada ilgili slayt ve çıkmışın asıl sayfası var." + (f" Karşılığı bu yılın slaytlarında olmayan {dropped} soru geçersiz sayılıp çıkarıldı." if dropped else ""),
+cfg = {"key": f"cx:{sp['code']}:{KUR}:v1", "title": f"{sp['course']} · {sp['title']}", "sub": f"{len(data)} soru",
+       "eyebrow": f"Kurul {KN[KUR]} · çıkmış sorular", "lede": ("Önceki yılların sınav ve telafi sorularından derlendi; aynı soru birden çok yılda geçtiyse tek soru olarak kondu, açıklamada kaç kez sorulduğu yazar." if KUR != "k1" else "Önceki yılların sınav ve telafi sorularından derlendi.") + " Her açıklamada ilgili slayt ve çıkmışın asıl sayfası var." + (("" if not dropped else f" Karşılığı bu yılın slaytlarında olmayan {dropped} soru geçersiz sayılıp çıkarıldı.") if KUR == "k1" else (f" Bu yılın slaytlarında karşılığı olmayan, iki şıkkı savunulabilen ya da tekrar eden {dropped} soru çıkarıldı." if dropped else "")),
        "courses": [{"code": sp["code"], "short": sp["course"], "long": sp["course"]}], "perQuestion": 1}
 print(report, "çıkarılan", dropped)
 if "--dry" not in sys.argv:
-    it = M.add_test(V, cfg, data, id=sp["id"], kurul="k1", course=sp["course"], hoca=sp["hoca"], title=sp["title"],
-                    date="2026-10-23T08:30", sub="çözülebilir")
+    it = M.add_test(V, cfg, data, id=sp["id"], kurul=KUR, course=sp["course"], hoca=sp["hoca"], title=sp["title"],
+                    date=sp.get("date", "2026-10-23T08:30" if KUR == "k1" else "2026-12-07T16:00"), sub="çözülebilir")
     it["cx"] = 1
     it["dq"] = 1
     print(M.compute_refs(V))
