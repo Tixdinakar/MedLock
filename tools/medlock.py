@@ -1349,6 +1349,8 @@ def main():
     kn = sp.add_parser("konu", help="not/özet/video → slayt destesi bağları (ders sayfasında konuya göre gruplama)")
     kn.add_argument("--force", action="store_true", help="elle verilenler dahil hepsini yeniden hesapla")
     sp.add_parser("saat", help="kurul provası için ders saatleri (d/plan'dan)")
+    dg = sp.add_parser("dagilim", help="kurul sınavındaki gerçek soru dağılımı (prova bunu ders saatinden önce kullanır)")
+    dg.add_argument("kurul"); dg.add_argument("pairs", nargs="*", help='"Ders=soru" ...; boşsa gösterir, "-" siler')
     hv = sp.add_parser("vurgu", help="hocanın derste vurguladığı yer (ses kaydı dökümünden): slayt sayfası, dk:sn, ses dosyası, not")
     hv.add_argument("id")
     hv.add_argument("page", type=int)
@@ -1499,6 +1501,15 @@ def main():
     elif a.cmd == "konu":
         n = assign_konu(V, force=a.force, verbose=True)
         print(len(n), "öğe desteye bağlandı")
+    elif a.cmd == "dagilim":
+        k = next(k for k in V.cat["kurullar"] if k["id"] == a.kurul)
+        if a.pairs == ["-"]:
+            k.pop("dag", None)
+        elif a.pairs:
+            k["dag"] = {c: int(n) for c, n in (x.rsplit("=", 1) for x in a.pairs)}
+        print(a.kurul, k.get("dag"))
+        if a.pairs:
+            V.save()
     elif a.cmd == "saat":
         set_saat(V)
     elif a.cmd == "vurgu":

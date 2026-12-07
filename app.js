@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.1.2";
+const VERSION = "2.1.3";
 const CHANGES = [
+  { v: "2.1.3", d: "2026-12-07", l: [
+    "Kurul 2 provası sorularını derslere gerçek sınavdaki gibi dağıtıyor: Biyokimya 31, Biyoloji 22, Biyofizik 14, Davranış 12, Biyoistatistik 12, Anatomi 9",
+    "Kurul 2 çıkmışları eklendi: Biyokimya, Biyoloji, Biyofizik ve Davranış için çözülebilir çıkmış testleri",
+  ] },
   { v: "2.1.2", d: "2026-12-01", l: [
     "Şıkların yanındaki ? ve ✕ kutuları büyüdü, parmakla rahat basılıyor",
   ] },
@@ -172,7 +176,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "33d7b5f84d";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "8fbadb3ff9";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2695,8 +2699,9 @@ async function buildProva(gids, isFinal) {
   await Promise.all(tests.map(it => loadTest(it).catch(() => null)));
   const qh = PS.get("qh", {}), pool = new Map(), w = new Map();
   tests.forEach(it => (S.tests[it.id] ? S.tests[it.id].data : []).forEach(q => { if (!pool.has(it.c)) pool.set(it.c, []); pool.get(it.c).push([it.id, q.id]); }));
-  gids.forEach(g => { const k = kurulById(g) || {}, sa = k.saat || {}; pool.forEach((_, c) => {
-    const h = sa[c] != null ? sa[c] : S.cat.items.filter(i => i.g === g && i.c === c && i.k === "slayt").length;
+  gids.forEach(g => { const k = kurulById(g) || {}, sa = k.saat || {}, dg = k.dag; pool.forEach((_, c) => {
+    // Kurulun gerçek sınav dağılımı (dag) varsa o; yoksa ders saati, o da yoksa deste sayısı
+    const h = dg ? (dg[c] || 0) : sa[c] != null ? sa[c] : S.cat.items.filter(i => i.g === g && i.c === c && i.k === "slayt").length;
     w.set(c, (w.get(c) || 0) + h); }); });
   const caps = new Map(Array.from(pool.entries()).map(([c, L]) => [c, L.length]));
   const total = Math.min(100, Array.from(caps.values()).reduce((a, b) => a + b, 0));
@@ -2707,7 +2712,7 @@ async function buildProva(gids, isFinal) {
   });
   const ks = gids.map(kurulById).filter(Boolean), lab = isFinal ? "Final denemesi" : ks.length === 1 ? (ks[0].no ? "Kurul " + ks[0].no + " provası" : ks[0].name + " provası") : "Prova";
   return { at: Date.now(), k: "mix:" + Date.now(), t: lab + " · " + ids.length + " soru", c: al.size > 2 ? al.size + " ders" : Array.from(al.keys()).join(" + "), ids,
-    d: "Gerçek sınav biçiminde: " + ids.length + " soru, " + ids.length + " dakika; dersler arası dağılım ders saatine göre.", auto: { mode: "timed", minutes: ids.length } };
+    d: "Gerçek sınav biçiminde: " + ids.length + " soru, " + ids.length + " dakika; dersler arası dağılım " + (ks.some(k => k.dag) ? "gerçek sınavdaki gibi." : "ders saatine göre."), auto: { mode: "timed", minutes: ids.length } };
 }
 // Bir destenin soruları (testlerdeki "Slayta git" bağlantılarından): deste sonu testi ve okumadan önce ön test
 async function deckQs(deckId) {
