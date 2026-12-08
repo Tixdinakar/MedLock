@@ -297,9 +297,22 @@ VARS = {
   ("z", "tesir değerliği"), ("d", "yoğunluk"), ("R", "amino asidin yan zinciri"), ("[ ]", "derişim"), ("[A⁻] · [HA]", "konjuge baz (tuz) · zayıf asit")],
  "biyokimya-konu-anlatimi": [("M · m · N", "molarite · molalite · normalite"), ("n", "verilen H⁺ ya da OH⁻ sayısı"), ("M₁V₁ = M₂V₂", "seyreltme: ilk ve son derişim × hacim"),
   ("R", "amino asidin yan zinciri"), ("[A⁻] · [HA]", "konjuge baz · zayıf asit")],
+ "nukleer-manyetik-rezonans-goruntuleme-mr-2": [("B₀", "cihazın statik (dış) manyetik alanı, tesla"), ("B₁", "RF darbesinin manyetik alanı"),
+  ("γ", "jiromanyetik oran (çekirdeğe özgü sabit)"), ("ω₀ · ν", "Larmor frekansı: açısal (γB₀) · frekans (γB₀/2π)"), ("μ", "çekirdeğin manyetik momenti"),
+  ("I", "spin kuantum sayısı"), ("h", "Planck sabiti"), ("m = +½ · −½", "paralel (düşük enerji) · antiparalel (yüksek enerji) spin durumu"),
+  ("ΔE", "iki enerji düzeyi arasındaki fark (∝ B₀)"), ("P₁ · P₂", "düşük · yüksek enerji düzeyindeki çekirdek sayısı"), ("k · T", "Boltzmann sabiti · mutlak sıcaklık"),
+  ("M · M₀", "net mıknatıslanma vektörü · denge değeri"), ("Mz · Mxy", "net mıknatıslanmanın z (B₀ yönü) · xy-düzlemi bileşeni"),
+  ("α", "RF darbesiyle devrilme (uç) açısı"), ("T1 · T2", "boyuna (spin-lattice) · enine (spin-spin) relaksasyon süresi"),
+  ("TR · TE", "tekrarlama zamanı · yankı zamanı")],
 }
 
 EXTRA_ABB = {
+ "nukleer-manyetik-rezonans-goruntuleme-mr-2": [("NMR", "nükleer manyetik rezonans (fiziksel olgu)"), ("MRG (MRI)", "manyetik rezonans görüntüleme"),
+  ("MRS", "manyetik rezonans spektroskopisi (doku kimyası)"), ("BT (CT)", "bilgisayarlı tomografi"), ("RF", "radyo frekansı (dalga, darbe)"),
+  ("FID", "serbest indüksiyon çürümesi (ham MR sinyali)"), ("BOS", "beyin omurilik sıvısı"), ("PD", "proton yoğunluğu (ağırlıklı)"),
+  ("Gd", "gadolinyum (paramanyetik kontrast maddesi)"), ("SAR", "RF enerjisinin dokuda oluşturduğu ısınma ölçüsü"),
+  ("T", "tesla (manyetik alan birimi)"), ("MHz", "megahertz"), ("ms · s", "milisaniye · saniye"),
+  ("¹H · ¹³C · ¹⁶O · ³¹P", "hidrojen · karbon-13 · oksijen-16 · fosfor-31 çekirdekleri (üstteki sayı kütle numarası)"), ("IV", "damar içi (intravenöz)")],
  "kromozom-yapisi-ve-topoizomerazlar-notu": [("TTAGGG", "telomer tekrar dizisi"), ("+ yüklü", "pozitif yüklü (histonlar)"), ("DNA", "deoksiribonükleik asit")],
  "ekg-ve-eeg": [("mV", "milivolt (EKG sinyali)"), ("μV", "mikrovolt (EEG sinyali)"), ("P · T", "EKG'de kulakçık depolarizasyonu · karıncık repolarizasyonu dalgası")],
  "stres-el-notu": [("Faz 1–3", "Genel Adaptasyon Sendromu evreleri: alarm, direnç, tükenme")],
