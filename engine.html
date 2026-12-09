@@ -363,6 +363,9 @@ html.mlfs body.dock-r .sheet.docked .sheet-head{padding-right:56px}
 .opt.elim>span:last-child{text-decoration:line-through;opacity:.45}
 .opt.elim .bub{opacity:.45}
 .opt.ounsure{border-color:#f5b301}
+/* 2.2: kısmen emin değilim (şıkta ?) */
+.row.puns .no{box-shadow:inset 0 0 0 2px #f5b301;border-radius:4px}
+.unsb.half{border-color:#f5b301;color:#7a5800;background:linear-gradient(90deg,#f5b30166 50%,var(--surface) 50%)}
 /* 1.3.1 işlem alanı */
 .scr-open{all:unset;box-sizing:border-box;cursor:pointer;display:block;margin:10px 0 0;padding:9px 14px;border:1px dashed var(--line);border-radius:10px;font:600 13px var(--f-ui,system-ui);color:var(--muted);text-align:center}
 .scr{margin:10px 0 0}
@@ -470,15 +473,17 @@ function visible(){
   const r = S.run, all = r.ids.map((_, i) => i);
   if(r.finished && r.onlyWrong) return all.filter(i => status(r, r.ids[i]) !== "ok");
   if(r.filter === "empty") return all.filter(i => r.ans[r.ids[i]] === undefined || i === r.cur);
-  if(r.filter === "uns") return all.filter(i => (r.uns && r.uns[r.ids[i]]) || i === r.cur);
+  if(r.filter === "uns") return all.filter(i => isUns(r, r.ids[i]) || i === r.cur);
   return all;
 }
 const nEmpty = r => r.ids.filter(id => r.ans[id] === undefined).length;
-const nUns = r => r.ids.filter(id => r.uns && r.uns[id]).length;
+const pUns = (r, id) => !!(r.om && r.om[id] && Object.values(r.om[id]).includes("u"));
+const isUns = (r, id) => !!(r.uns && r.uns[id]) || pUns(r, id);
+const nUns = r => r.ids.filter(id => isUns(r, id)).length;
 function setFilter(f){
   const r = S.run; r.filter = f || ""; r.onlyWrong = false; r.confirm = false;
   if(r.filter){
-    const ok = r.filter === "empty" ? (i => r.ans[r.ids[i]] === undefined) : (i => !!(r.uns && r.uns[r.ids[i]]));
+    const ok = r.filter === "empty" ? (i => r.ans[r.ids[i]] === undefined) : (i => isUns(r, r.ids[i]));
     const f2 = r.ids.map((_, i) => i).find(ok);
     if(f2 !== undefined) r.cur = f2;
   }
@@ -590,7 +595,7 @@ function sheetHTML(){
       const c = optClass(r, id, i);
       return '<button type="button" class="b' + (c ? " " + c : "") + '" data-act="bubble" data-k="' + k + '" data-i="' + i + '" tabindex="-1" aria-label="Soru ' + (k + 1) + ', ' + l + ' şıkkı">' + l + '</button>';
     }).join("");
-    return '<div class="row ' + CC(q.c) + (k === r.cur ? " cur" : "") + (r.uns && r.uns[id] ? " uns" : "") + '" data-act="jump" data-k="' + k + '"><button type="button" class="no" data-act="jump" data-k="' + k + '" tabindex="-1" aria-label="Soru ' + (k + 1) + '">' + (k + 1) + '</button>' + bs + '</div>';
+    return '<div class="row ' + CC(q.c) + (k === r.cur ? " cur" : "") + (r.uns && r.uns[id] ? " uns" : pUns(r, id) ? " puns" : "") + '" data-act="jump" data-k="' + k + '"><button type="button" class="no" data-act="jump" data-k="' + k + '" tabindex="-1" aria-label="Soru ' + (k + 1) + '">' + (k + 1) + '</button>' + bs + '</div>';
   }).join("");
   let blocks = "";
   for(let g = 0; g < r.ids.length; g += 40){
@@ -691,9 +696,9 @@ function scrMount(){
   if(window.ResizeObserver){ scrRO = new ResizeObserver(() => { if(!cv.isConnected) return; const rc = cv.getBoundingClientRect(); if(Math.abs(rc.width - W) > 1 || Math.abs(rc.height - H) > 1) size(); }); scrRO.observe(cv); }
 }
 function unsHTML(r, id){
-  const on = !!(r.uns && r.uns[id]);
-  if(r.finished) return on ? '<span class="unsb on" title="Emin olmadığını işaretlemiştin">?</span>' : '';
-  return '<button type="button" class="unsb' + (on ? ' on' : '') + '" data-act="unsure" aria-pressed="' + on + '" title="Bu sorudan emin değilim">?</button>';
+  const on = !!(r.uns && r.uns[id]), half = !on && pUns(r, id);
+  if(r.finished) return on ? '<span class="unsb on" title="Emin olmadığını işaretlemiştin">?</span>' : half ? '<span class="unsb half" title="Bir şıktan emin olmadığını işaretlemiştin">?</span>' : '';
+  return '<button type="button" class="unsb' + (on ? ' on' : half ? ' half' : '') + '" data-act="unsure" aria-pressed="' + on + '" title="' + (half ? 'Bir şıktan emin değilsin; dokunursan bütün soru işaretlenir' : 'Bu sorudan emin değilim') + '">?</button>';
 }
 function filterHTML(r){
   const u = nUns(r), ch = (f, t) => '<button type="button" class="fchip' + ((r.filter || "") === f && !r.onlyWrong ? ' on' : '') + '" data-act="filt" data-f="' + f + '">' + t + '</button>';
@@ -782,7 +787,7 @@ function resultHTML(){
   const wl = wrong.length ? '<ul class="wl">' + wrong.map(o => {
     const q = byId[o.id], a = r.ans[o.id];
     const ans = a === undefined ? '<span>Boş</span> · <span class="o">Doğru ' + L[q.a] + '</span>' : '<span class="x">Senin ' + L[a] + '</span> · <span class="o">Doğru ' + L[q.a] + '</span>';
-    return '<li><button type="button" data-act="review" data-k="' + o.k + '" data-only="1"><span class="k">' + (o.k + 1) + '</span><span class="t"><span class="meta">' + (multi ? '<span class="cchip ' + CC(q.c) + '">' + esc(COURSES[q.c].short) + '</span>' : '') + esc(q.t) + (r.uns && r.uns[o.id] ? ' <span class="wtag u">emin değildin</span>' : '') + '</span><p>' + esc(plain(q.q)) + '</p></span><span class="ans">' + ans + '</span></button></li>';
+    return '<li><button type="button" data-act="review" data-k="' + o.k + '" data-only="1"><span class="k">' + (o.k + 1) + '</span><span class="t"><span class="meta">' + (multi ? '<span class="cchip ' + CC(q.c) + '">' + esc(COURSES[q.c].short) + '</span>' : '') + esc(q.t) + (r.uns && r.uns[o.id] ? ' <span class="wtag u">emin değildin</span>' : pUns(r, o.id) ? ' <span class="wtag u">bir şıktan emin değildin</span>' : '') + '</span><p>' + esc(plain(q.q)) + '</p></span><span class="ans">' + ans + '</span></button></li>';
   }).join("") + '</ul>' : '<p class="empty">Yanlış ya da boş sorun yok. Bütün soruları doğru cevapladın.</p>';
   return '<section class="result">'
     + (r.timeUp ? '<div class="timeup">Süre doldu; deneme kendiliğinden bitirildi.</div>' : '')
@@ -900,7 +905,7 @@ document.addEventListener("click", e => {
     case "review": {
       r.onlyWrong = el.dataset.only === "1"; r.filter = el.dataset.f || "";
       r.cur = Math.min(+el.dataset.k || 0, r.ids.length - 1);
-      if(r.filter === "uns"){ const f = r.ids.findIndex(id => r.uns && r.uns[id]); if(f >= 0) r.cur = f; }
+      if(r.filter === "uns"){ const f = r.ids.findIndex(id => isUns(r, id)); if(f >= 0) r.cur = f; }
       S.view = "quiz"; save(); render(true); break;
     }
     case "retry": {

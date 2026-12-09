@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.1.3";
+const VERSION = "2.2";
 const CHANGES = [
+  { v: "2.2", d: "2026-12-09", l: [
+    "Tekrar yaparken geçen süre artık Saat'te sayılıyor (önceden 0 yazıyordu)",
+    "Bir şıkka ? koyduğunda soru da \"kısmen emin değilim\" sayılıyor: sorunun ? düğmesi yarım sarı olur, optikte numara sarı çerçeveli çıkar, \"Emin değilim\" süzgecine girer ve doğru yapsan da ertesi gün tekrar gelir",
+  ] },
   { v: "2.1.3", d: "2026-12-07", l: [
     "Kurul 2 provası sorularını derslere gerçek sınavdaki gibi dağıtıyor: Biyokimya 31, Biyoloji 22, Biyofizik 14, Davranış 12, Biyoistatistik 12, Anatomi 9",
     "Kurul 2 çıkmışları eklendi: Biyokimya, Biyoloji, Biyofizik ve Davranış için çözülebilir çıkmış testleri",
@@ -176,7 +180,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "8fbadb3ff9";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "4bea6b7134";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1917,7 +1921,7 @@ function onEngineSave(C, st) {
       qhRecord(qh, key, a === q.a, { t: q.t, c: C.srcC ? C.srcC[id] : C.it.c });
     }
     if (a === q.a) {                             // doğrular tekrar listesine girmez; "emin değilim" dediysen girer (Tahmin ettim gibi, yarın)
-      if (r.uns && r.uns[id]) { const e = srs[key]; if (!(e && e.r === r.mlid)) { srs[key] = Object.assign({ b: 0, w: 0, t: Date.now() }, e, { m: 0, due: addDays(td, 1), u: Date.now(), r: r.mlid }); ch = true; } }
+      if ((r.uns && r.uns[id]) || (r.om && r.om[id] && Object.values(r.om[id]).includes("u"))) { const e = srs[key]; if (!(e && e.r === r.mlid)) { srs[key] = Object.assign({ b: 0, w: 0, t: Date.now() }, e, { m: 0, due: addDays(td, 1), u: Date.now(), r: r.mlid }); ch = true; } }
       return;
     }
     const e = srs[key];
@@ -2463,6 +2467,7 @@ const NOSHUF = /(hepsi|hiçbiri|hicbiri|tümü|tumu|yukarıdaki|yukaridaki|^\s*[
 const optOrder = qq => qq.o.some(o => NOSHUF.test(strip(o))) ? qq.o.map((_, i) => i) : shuffled(qq.o.map((_, i) => i));
 async function viewSession(q) {
   setNav("tekrar", true);
+  trkSet("Tekrar"); S.cleanup.push(() => trkSet(""));   // 2.2: tekrar oturumundaki süre de sayılır (eskiden yalnız liste sayfası sayılıyordu)
   const s = srsLoad(), t = today(), all = q.get("all") === "1", cf = q.get("c"), X = upcomingExams(EXW), X7 = upcomingExams(7);
   let keys = Object.keys(s).filter(k => (finalBack(s[k]) || examBackKey(k, s[k], X) || (!s[k].m && (all || s[k].due <= t))) && srsKeyItem(k) && (!cf || srsKeyItem(k).c === cf));
   // yaklaşan sınavın (7 gün içinde) soruları önce, en yakın sınav en önde; gerisi karışık

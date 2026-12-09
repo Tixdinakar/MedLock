@@ -415,6 +415,30 @@ PATCHES += [
 ]
 
 
+# 2.2 (9 Ara, Buğra): şıktaki "?" de soruyu "kısmen emin değilim" yapar: süzgeçte, optikte (sarı çerçeve), sorunun ? düğmesinde
+# (yarım sarı), sonuçta ve tekrarda (doğru cevaplansa da ertesi gün tekrar) emin olunmayan soru gibi sayılır.
+PATCHES += [
+    ('const nUns = r => r.ids.filter(id => r.uns && r.uns[id]).length;',
+     'const pUns = (r, id) => !!(r.om && r.om[id] && Object.values(r.om[id]).includes("u"));\nconst isUns = (r, id) => !!(r.uns && r.uns[id]) || pUns(r, id);\nconst nUns = r => r.ids.filter(id => isUns(r, id)).length;'),
+    ('  if(r.filter === "uns") return all.filter(i => (r.uns && r.uns[r.ids[i]]) || i === r.cur);',
+     '  if(r.filter === "uns") return all.filter(i => isUns(r, r.ids[i]) || i === r.cur);'),
+    ('(i => !!(r.uns && r.uns[r.ids[i]]));', '(i => isUns(r, r.ids[i]));'),
+    ('      if(r.filter === "uns"){ const f = r.ids.findIndex(id => r.uns && r.uns[id]); if(f >= 0) r.cur = f; }',
+     '      if(r.filter === "uns"){ const f = r.ids.findIndex(id => isUns(r, id)); if(f >= 0) r.cur = f; }'),
+    ('(r.uns && r.uns[id] ? " uns" : "")', '(r.uns && r.uns[id] ? " uns" : pUns(r, id) ? " puns" : "")'),
+    ("""  const on = !!(r.uns && r.uns[id]);
+  if(r.finished) return on ? '<span class="unsb on" title="Emin olmadığını işaretlemiştin">?</span>' : '';
+  return '<button type="button" class="unsb' + (on ? ' on' : '') + '" data-act="unsure" aria-pressed="' + on + '" title="Bu sorudan emin değilim">?</button>';""",
+     """  const on = !!(r.uns && r.uns[id]), half = !on && pUns(r, id);
+  if(r.finished) return on ? '<span class="unsb on" title="Emin olmadığını işaretlemiştin">?</span>' : half ? '<span class="unsb half" title="Bir şıktan emin olmadığını işaretlemiştin">?</span>' : '';
+  return '<button type="button" class="unsb' + (on ? ' on' : half ? ' half' : '') + '" data-act="unsure" aria-pressed="' + on + '" title="' + (half ? 'Bir şıktan emin değilsin; dokunursan bütün soru işaretlenir' : 'Bu sorudan emin değilim') + '">?</button>';"""),
+    ("""(r.uns && r.uns[o.id] ? ' <span class="wtag u">emin değildin</span>' : '')""",
+     """(r.uns && r.uns[o.id] ? ' <span class="wtag u">emin değildin</span>' : pUns(r, o.id) ? ' <span class="wtag u">bir şıktan emin değildin</span>' : '')"""),
+    ('.opt.ounsure{border-color:#f5b301}',
+     '.opt.ounsure{border-color:#f5b301}\n/* 2.2: kısmen emin değilim (şıkta ?) */\n.row.puns .no{box-shadow:inset 0 0 0 2px #f5b301;border-radius:4px}\n.unsb.half{border-color:#f5b301;color:#7a5800;background:linear-gradient(90deg,#f5b30166 50%,var(--surface) 50%)}'),
+]
+
+
 def apply_patches(s, strict=True):
     for a, b in PATCHES:
         if b in s:
