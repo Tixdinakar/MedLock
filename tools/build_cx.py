@@ -119,7 +119,7 @@ for n, q in enumerate(qs, 1):
         e += " <i>Bu sorunun karşılığı ders slaytlarında bulunamadı; konu henüz işlenmemiş olabilir.</i>"
     if q.get("yer"):
         e += f"<br><small>Çıkmış: {q['yer']}" + (f" · çıkmışlarda {q['kez']} kez soruldu" if q.get("kez", 1) > 1 else "") + "</small>"
-    e += f"<br><small>Çıkmışın aslı: {src['t']}, sayfa {q['pg']}</small>"
+    e += f"<br><small>Çıkmışın aslı: {src['t']}, sayfa {q['pg']}" + (f" · {q['loc']}" if q.get("loc") else "") + "</small>"  # loc: sayfadaki yeri (hoca, soru no)
     item = {"id": f"{code}cx-{n:03d}", "c": sp["code"], "t": q["t"], "q": q["q"], "p": q.get("p"), "l": q.get("l"),
             "e": e, "s": s, "o": q["o"], "a": q["a"]}
     if q.get("q2"):

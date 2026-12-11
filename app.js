@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.2";
+const VERSION = "2.2.1";
 const CHANGES = [
+  { v: "2.2.1", d: "2026-12-11", l: [
+    "Çıkmışın aslı artık doğru dersin PDF'ini açıyor (Kurul 2'de hep Davranış açılıyordu)",
+    "Çıkmış düğmesinde sorunun sayfadaki yeri de yazıyor (ör. Zeynep Akbulut, 1. soru)",
+  ] },
   { v: "2.2", d: "2026-12-09", l: [
     "Tekrar yaparken geçen süre artık Saat'te sayılıyor (önceden 0 yazıyordu)",
     "Bir şıkka ? koyduğunda soru da \"kısmen emin değilim\" sayılıyor: sorunun ? düğmesi yarım sarı olur, optikte numara sarı çerçeveli çıkar, \"Emin değilim\" süzgecine girer ve doğru yapsan da ertesi gün tekrar gelir",
@@ -180,7 +184,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "4bea6b7134";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "51dfd9c3c4";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1858,11 +1862,11 @@ window.MLBridge = function (win) {
 };
 // Çıkmış sorusunun açıklamasındaki "Çıkmışın aslı: <PDF adı>, sayfa N" dokunulabilir olsun
 function cxOrig(q) {
-  const m = q && String(q.e || "").replace(/<[^>]+>/g, " ").match(/Çıkmışın asl[ıi]\s*:\s*([^,]+?),\s*(?:sayfa|s\.)\s*(\d+)/);
+  const m = q && String(q.e || "").replace(/<[^>]+>/g, " ").match(/Çıkmışın asl[ıi]\s*:\s*([^,]+?),\s*(?:sayfa|s\.)\s*(\d+)(?:\s*·\s*([^\n]+?))?\s*$/m);
   if (!m) return "";
   const t = fold(m[1].trim()), d = S.cat.items.find(i => i.k === "cikmis" && fold(i.t) === t) || S.cat.items.find(i => i.k === "cikmis" && fold(i.t).startsWith(t.slice(0, 18)));
   if (!d) return "";
-  return '<button type="button" class="ml-go ml-cx" data-mld="' + d.id + '" data-mlp="' + m[2] + '" data-est="0">' + icon("star", "ml-ic") + '<span class="ml-t">Çıkmışın aslı<small>' + esc(d.t) + " · sayfa " + m[2] + '</small></span><span class="ml-arrow">→</span></button>';
+  return '<button type="button" class="ml-go ml-cx" data-mld="' + d.id + '" data-mlp="' + m[2] + '" data-est="0">' + icon("star", "ml-ic") + '<span class="ml-t">Çıkmışın aslı<small>' + esc(d.t) + " · sayfa " + m[2] + (m[3] ? " · " + esc(m[3]) : "") + '</small></span><span class="ml-arrow">→</span></button>';
 }
 // Doğru ama tahminle bilinen soru tekrar listesine girer (yarın sorulur, aralık uzamaz)
 function guessAdd(C, qid) {
