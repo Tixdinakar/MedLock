@@ -307,6 +307,10 @@ VARS = {
 }
 
 EXTRA_ABB = {
+ "karbonhidratlara-ozgun-tepkimeler-konu-a": [("HMF", "5-hidroksimetilfurfural (heksozun asitle dehidratasyon ürünü)"),
+  ("Cu²⁺ · Cu(II)", "bakır (II) iyonu (Fehling/Trommer'de indirgenen, mavi)"), ("Cu⁺ · Cu(I)", "bakır (I) iyonu"), ("Cu₂O", "bakır (I) oksit (sarı-kırmızı çökelti)"),
+  ("CuSO₄", "bakır sülfat (Fehling A, Trommer)"), ("KOH", "potasyum hidroksit (Fehling B, alkali ortam)"), ("H₂SO₄", "sülfürik asit (Molisch)"),
+  ("Na-K tartrat", "sodyum-potasyum tartrat = Rochelle tuzu (şelatlayıcı)")],
  "nukleer-manyetik-rezonans-goruntuleme-mr-2": [("NMR", "nükleer manyetik rezonans (fiziksel olgu)"), ("MRG (MRI)", "manyetik rezonans görüntüleme"),
   ("MRS", "manyetik rezonans spektroskopisi (doku kimyası)"), ("BT (CT)", "bilgisayarlı tomografi"), ("RF", "radyo frekansı (dalga, darbe)"),
   ("FID", "serbest indüksiyon çürümesi (ham MR sinyali)"), ("BOS", "beyin omurilik sıvısı"), ("PD", "proton yoğunluğu (ağırlıklı)"),
