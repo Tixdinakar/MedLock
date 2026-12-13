@@ -307,6 +307,14 @@ VARS = {
 }
 
 EXTRA_ABB = {
+ "olcme-ve-olcme-hatalari-konu-anlatimi": [("a.r.", "anlamlı rakam"), ("SI", "Système International (uluslararası birim sistemi, 1960)"),
+  ("m · kg · s", "metre · kilogram · saniye (SI temel birimleri)"), ("G · M · k", "giga 10⁹ · mega 10⁶ · kilo 10³"),
+  ("c · m · µ · n", "santi 10⁻² · mili 10⁻³ · mikro 10⁻⁶ · nano 10⁻⁹"), ("cm · mm", "santimetre · milimetre"), ("°C", "santigrat derece"),
+  ("r · A", "yarıçap · alan (A = πr²)")],
+ "bilimsel-yontem-ve-model-organizmalar-ko": [("PICO", "Popülasyon/Problem · Müdahale (Intervention) · Karşılaştırma (Comparison) · Sonuç (Outcome)"),
+  ("AND · OR · NOT", "Boole operatörleri: VE (daraltır) · VEYA (genişletir) · DEĞİL (çıkarır)"), ("NICE", "Ulusal Sağlık ve Bakım Mükemmelliği Enstitüsü (İngiltere)"),
+  ("3R", "Replacement (yerine koyma) · Reduction (azaltma) · Refinement (iyileştirme)"), ("E. coli", "Escherichia coli (bakteri)"),
+  ("S. cerevisiae", "Saccharomyces cerevisiae (maya)"), ("C. elegans", "Caenorhabditis elegans (nematod)"), ("D. melanogaster", "Drosophila melanogaster (meyve sineği)")],
  "karbonhidratlara-ozgun-tepkimeler-konu-a": [("HMF", "5-hidroksimetilfurfural (heksozun asitle dehidratasyon ürünü)"),
   ("Cu²⁺ · Cu(II)", "bakır (II) iyonu (Fehling/Trommer'de indirgenen, mavi)"), ("Cu⁺ · Cu(I)", "bakır (I) iyonu"), ("Cu₂O", "bakır (I) oksit (sarı-kırmızı çökelti)"),
   ("CuSO₄", "bakır sülfat (Fehling A, Trommer)"), ("KOH", "potasyum hidroksit (Fehling B, alkali ortam)"), ("H₂SO₄", "sülfürik asit (Molisch)"),
