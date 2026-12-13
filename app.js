@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.2.1";
+const VERSION = "2.3";
 const CHANGES = [
+  { v: "2.3", d: "2026-12-13", l: [
+    "Her dersin Kurul 2 tekrar özeti: ders sayfasının en üstünde (ana odaklar, hocanın vurguladıkları, çıkmışta sorulanlar)",
+    "Uzun konu anlatımlarının adı artık \"Not\"; kısa tekrar özetleri \"Özet\"",
+  ] },
   { v: "2.2.1", d: "2026-12-11", l: [
     "Çıkmışın aslı artık doğru dersin PDF'ini açıyor (Kurul 2'de hep Davranış açılıyordu)",
     "Çıkmış düğmesinde sorunun sayfadaki yeri de yazıyor (ör. Zeynep Akbulut, 1. soru)",
@@ -184,7 +188,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "51dfd9c3c4";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "37cb735a01";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1272,9 +1276,10 @@ function viewCourse(g, cs) {
   // Konu = slayt destesi; not/özet/video "kn" ile, test ağırlıklı destesiyle bağlanır
   const decks = items.filter(i => i.k === "slayt");
   const groups = decks.map(d => ({ d, its: [d] })), byDeck = new Map(groups.map(G => [G.d.id, G]));
-  const multi = [], loose = [], cxs = [];
+  const multi = [], loose = [], cxs = [], dzs = [];
   items.forEach(it => {
     if (it.k === "slayt") return;
+    if (it.dz) { dzs.push(it); return; }   // 2.3: dersin tekrar özeti sayfanın başında, konu kartlarına dağılmaz
     if (it.k === "cikmis" || (it.k === "test" && it.cx)) { cxs.push(it); return; }
     if (it.k === "test") { multi.push(it); return; }   // 1.6: sorular konu konu soru bankasında; hazır testler tek başlıkta
     const kn = [].concat(it.kn || []).filter(id => byDeck.has(id));
@@ -1307,7 +1312,7 @@ function viewCourse(g, cs) {
   const render = () => {
     let rows = "";
     if (plain()) {
-      rows = groups.sort((a, b) => (b.d.d || "").localeCompare(a.d.d || "")).map(tcard).join("")
+      rows = grp("Tekrar özeti", dzs) + groups.sort((a, b) => (b.d.d || "").localeCompare(a.d.d || "")).map(tcard).join("")
         + grp("Hazır testler", multi) + grp(groups.length ? "Diğer notlar" : "Notlar ve dosyalar", loose) + grp("Çıkmışlar", cxs);
     } else if (F.by === "konu") {
       rows = groups.sort((a, b) => (b.d.d || "").localeCompare(a.d.d || "")).map(G => {
@@ -1315,7 +1320,7 @@ function viewCourse(g, cs) {
         const hv = (G.d.hv || []).length;
         return grp(G.d.t, G.its, (cx ? '<button type="button" class="tag cx" data-cxs="' + G.d.id + '">' + icon("star") + "çıkmışta " + cx + " soru ›</button>" : "") + (hv ? '<button type="button" class="tag hv" data-hvs="' + G.d.id + '">' + icon("star") + "hoca " + hv + " yer vurguladı ›</button>" : "") + (n ? '<button type="button" class="tag bq" data-bq="' + G.d.id + '">' + icon("test") + n + " soru ›</button>" : ""));
       }).join("")
-        + grp("Hazır testler", multi) + grp(groups.length ? "Diğer notlar" : "Notlar ve dosyalar", loose) + grp("Çıkmışlar", cxs);
+        + grp("Hazır testler", multi) + grp(groups.length ? "Diğer notlar" : "Notlar ve dosyalar", dzs.concat(loose)) + grp("Çıkmışlar", cxs);
     } else {
       const q = qf(); let lastM = "";
       items.filter(okRow).filter(it => !q || hitT(it.t, q) || hitT(it.h, q)).forEach(it => {
@@ -1875,7 +1880,7 @@ function guessAdd(C, qid) {
   (C.guessed || (C.guessed = new Set())).add(qid);
 }
 // Zayıf konunun yanında "özetten oku": konunun sorularının destesine bağlı özet (yoksa not, yoksa deste), konu adının geçtiği sayfa
-const docsFor = deckId => S.cat.items.filter(i => (i.k === "ozet" || i.k === "not") && [].concat(i.kn || []).includes(deckId)).sort((a, b) => (a.k === "ozet" ? 0 : 1) - (b.k === "ozet" ? 0 : 1) || (b.d || "").localeCompare(a.d || ""));
+const docsFor = deckId => S.cat.items.filter(i => (i.k === "ozet" || i.k === "not") && !i.dz && [].concat(i.kn || []).includes(deckId)).sort((a, b) => (a.k === "ozet" ? 0 : 1) - (b.k === "ozet" ? 0 : 1) || (b.d || "").localeCompare(a.d || ""));
 function bestPage(it, words) {
   const T = S.texts[it.id]; if (!T || !words.length) return 1;
   // her kelime: geçiyorsa 1 + sıklık payı (giriş sayfası her konuyu bir kez anar; konunun anlatıldığı sayfa öne çıksın)
