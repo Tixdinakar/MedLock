@@ -10,7 +10,8 @@ const CHANGES = [
     "Kurul 2 için her dersin tekrar özeti ders sayfasının en üstünde; her konunun kısa tekrar özeti konu kartında (Özet). Uzun konu anlatımlarının adı artık \"Not\"",
     "Kurul 2 sorularının açıklamaları yeniden yazıldı: doğru cevabın nedeni, hesaplarda adım adım çözüm; fazla ayrıntıcı ve kopya sorular ayıklandı",
     "Karma, kurul provası, soru bankası ve deste testinde aynı bilgiyi soran iki soru aynı denemeye birlikte gelmiyor",
-    "Tekrar ekranı yenilendi: tam ekran, şık başına ? ve ✕, Bilmiyorum, Sona at (sağ altta sabit), işlem alanı; tablette geniş kart ve büyük yazı",
+    "Tekrar ekranı yenilendi: tam ekran, şık başına ? ve ✕ (şıkkın içinde), Bilmiyorum, Sona at ve Sonraki hep sağ altta aynı yerde, işlem alanı",
+    "Yazı boyutu ayarı (A− / A+): tekrarda ve testte, her cihaz kendi ayarını hatırlar",
     "✕ ile elediğin şık artık işaretlenemiyor; altıncı ve sonraki öncüllerde \"undefined\" yazması düzeldi",
     "Çıkmışın aslı doğru dersin PDF'ini açıyor ve sorunun sayfadaki yerini yazıyor (ör. Zeynep Akbulut, 1. soru)",
     "Tıbbi Biyoloji'ye DNA izolasyonu pratiği: slaytlar, kartlar, sorular ve çıkmışlar",
@@ -189,7 +190,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "7df91aae08";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "2b460dfdbe";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2522,9 +2523,13 @@ async function viewSession(q) {
   // yaklaşan sınavın (7 gün içinde) soruları önce, en yakın sınav en önde; gerisi karışık
   const rank = k => { const i = X7.findIndex(x => x.has(srsKeyItem(k))); return i < 0 ? 99 : i; };
   keys = shuffled(keys).sort((a, b) => rank(a) - rank(b));
-  main().innerHTML = '<div class="fill">' + bar({ title: "Tekrar", solid: 1, back: "#/tekrar", crumb: cf ? esc(cf) : all ? "Bütün liste" : "Bugünün soruları", actions: '<button class="ibtn" id="fsb" title="Tam ekran" aria-label="Tam ekran">' + icon("full") + "</button>" })
+  main().innerHTML = '<div class="fill">' + bar({ title: "Tekrar", solid: 1, back: "#/tekrar", crumb: cf ? esc(cf) : all ? "Bütün liste" : "Bugünün soruları", actions: '<button class="ibtn fzx" data-d="-1" aria-label="Yazıyı küçült">A−</button><button class="ibtn fzx" data-d="1" aria-label="Yazıyı büyüt">A+</button><button class="ibtn" id="fsb" title="Tam ekran" aria-label="Tam ekran">' + icon("full") + "</button>" })
     + '<div class="doc" style="padding:16px 12px 60px"><div class="page narrow rvpage" id="rv" style="padding:0"><div class="loading"><div class="spin"></div></div></div></div></div>';
   fsBind();
+  // 2.3: yazı boyutu (A−/A+), testle ortak (cihazda ml.fz)
+  const fzGet = () => Math.max(-3, Math.min(5, +(localStorage.getItem("ml.fz") || 0)));
+  const fzSet = v => { v = Math.max(-3, Math.min(5, v)); try { localStorage.setItem("ml.fz", String(v)); } catch (e) {} document.documentElement.style.setProperty("--fzk", String(1 + v * 0.07)); };
+  fzSet(fzGet()); $$(".fzx").forEach(b => b.onclick = () => fzSet(fzGet() + (+b.dataset.d)));
   const items = Array.from(new Set(keys.map(k => k.split("|")[0]))).map(id => id === "lex" ? LEXITEM : id === "lat" ? LATITEM : S.byId[id]);
   await Promise.all(items.map(loadTest));
   if (items.some(i => i.k === "lex")) S.lex = await loadLex();
@@ -2560,7 +2565,7 @@ async function viewSession(q) {
     if (!qq) { pos++; return draw(); }
     const L = ["A", "B", "C", "D", "E"], ord = optOrder(qq), ca = ord.indexOf(qq.a);
     box.innerHTML = head + '<div class="card qcard"><div class="crumb"><i class="cdot" style="background:' + ccol(it.c) + '"></i>' + esc(ct(it.c, it.t)) + " · " + esc(tname(it.c, qq.t)) + (s[cur.k] && s[cur.k].w > 1 ? " · " + s[cur.k].w + ". kez" : "") + "</div>"
-      + qHTML(qq) + '<ul class="opts rvopts">' + ord.map((oi, i) => '<li class="rvrow"><button class="opt" data-i="' + i + '"><span class="bub">' + L[i] + "</span><span>" + qq.o[oi] + '</span></button><span class="rvt"><button class="otool u" data-t="u" data-i="' + i + '" aria-label="' + L[i] + ' şıkkından emin değilim">?</button><button class="otool x" data-t="x" data-i="' + i + '" aria-label="' + L[i] + ' şıkkını ele">✕</button></span></li>').join("")
+      + qHTML(qq) + '<ul class="opts rvopts">' + ord.map((oi, i) => '<li class="rvrow hast"><button class="opt" data-i="' + i + '"><span class="bub">' + L[i] + "</span><span>" + qq.o[oi] + '</span></button><span class="rvt"><button class="otool u" data-t="u" data-i="' + i + '" aria-label="' + L[i] + ' şıkkından emin değilim">?</button><button class="otool x" data-t="x" data-i="' + i + '" aria-label="' + L[i] + ' şıkkını ele">✕</button></span></li>').join("")
       + '</ul><div id="fbx"></div></div><div id="rvscr"></div><div class="qnav rvpre"><button class="btn" id="rvskip" title="Bu soruyu oturumun sonuna at">Sona at</button><button class="btn" id="rvidk">Bilmiyorum</button></div>';
     // 2.5 (14 Ara, Buğra): tekrarda da şık başına ? (emin değilim) ve ✕ (ele); elenen şık seçilemez; Bilmiyorum; Sona at
     const om = {};
@@ -2574,10 +2579,11 @@ async function viewSession(q) {
     $$(".opt", box).forEach(b => b.onclick = () => { const i = +b.dataset.i; if (om[i] === "x") return toast("Bu şıkkı elemiştin; önce ✕'i kaldır."); answer(i); });
     const answer = i => {
       const ok = i === ca, unsure = ok && Object.values(om).includes("u");
-      $$(".rvt", box).forEach(x => x.remove()); const pre = $(".rvpre", box); if (pre) pre.remove();
+      $$(".rvt", box).forEach(x => x.remove()); $$(".rvrow", box).forEach(x => x.classList.remove("hast"));
+      const pre = $(".rvpre", box); if (pre) pre.innerHTML = '<button class="btn primary" id="nx">Sonraki</button>';
       $$(".opt", box).forEach((x, j) => { x.disabled = true; if (j === ca) x.classList.add("ok"); else if (j === i) x.classList.add("bad"); else x.classList.add("dim"); });
       $("#fbx").innerHTML = '<div class="fb ' + (ok ? "ok" : "bad") + '"><h4>' + (ok ? (unsure ? "Doğru, ama bir şıktan emin değildin: yarın yeniden sorulacak." : "Doğru.") : (i < 0 ? "Doğru cevap: " : "Yanlış. Doğru cevap: ") + L[ca]) + "</h4><p>" + qq.e + '</p><div class="src">Kaynak: ' + esc(qq.s) + "</div></div>"
-        + slideBtn(blob, qid) + '<div class="qnav"><button class="ml-rep" id="rqb">⚑ Hata bildir</button>' + (ok ? '<button class="btn ghost" id="gss" title="Doğru ama emin değildim: yarın yeniden sorulsun">Tahmin ettim</button>' : "") + '<button class="btn primary" id="nx">Devam →</button></div>';
+        + slideBtn(blob, qid) + '<div class="qnav"><button class="ml-rep" id="rqb">⚑ Hata bildir</button>' + (ok ? '<button class="btn ghost" id="gss" title="Doğru ama emin değildim: yarın yeniden sorulsun">Tahmin ettim</button>' : "") + '</div>';
       $("#rqb").onclick = () => reportSheet({ tid, qid, t: it.t, c: it.c, no: blob.data.findIndex(x => x.id === qid) + 1, q: strip(qq.q) });
       gradeOnly(ok, { t: qq.t, c: it.c });
       const g = $("#gss"); if (g) { if (unsure) { guessed(); g.outerHTML = '<span class="muted small gsd">Yarın yeniden sorulacak</span>'; } else g.onclick = () => { guessed(); g.outerHTML = '<span class="muted small gsd">Yarın yeniden sorulacak</span>'; }; }

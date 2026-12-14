@@ -449,6 +449,25 @@ PATCHES += [
 ]
 
 
+# 2.3 (14 Ara, Buğra onayladı): ? ve ✕ şıkkın içinde sağ kenarda; A−/A+ yazı boyutu (cihazda ml.fz, tekrar ekranıyla ortak)
+PATCHES += [
+    ("""      + '<button type="button" class="otool x' + (om === "x" ? " on" : "") + '" data-act="otool" data-i="' + i + '" data-m="x" aria-label="' + L[i] + ' şıkkını ele">✕</button>';
+    return '<li class="optrow">""",
+     """      + '<button type="button" class="otool x' + (om === "x" ? " on" : "") + '" data-act="otool" data-i="' + i + '" data-m="x" aria-label="' + L[i] + ' şıkkını ele">✕</button>';
+    return '<li class="optrow' + (tl ? ' hast' : '') + '">"""),
+    ("""' şıkkı: </span>' + t + '</span></button>' + tl + '</li>';""",
+     """' şıkkı: </span>' + t + '</span></button>' + (tl ? '<span class="otools">' + tl + '</span>' : '') + '</li>';"""),
+    ("""'<button class="btn ghost ml-pz" type="button" data-act="pause" title="Ara ver" aria-label="Ara ver">Ara ver</button>')""",
+     """'<button class="btn ghost ml-pz" type="button" data-act="pause" title="Ara ver" aria-label="Ara ver">Ara ver</button>') + '<span class="fzb"><button class="btn ghost" type="button" data-act="fz" data-d="-1" aria-label="Yazıyı küçült">A−</button><button class="btn ghost" type="button" data-act="fz" data-d="1" aria-label="Yazıyı büyüt">A+</button></span>'"""),
+    ('    case "pause": {',
+     '    case "fz": { fzSet(fzGet() + (+el.dataset.d)); break; }\n    case "pause": {'),
+    ("function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} try{ window.ML && ML.save(S); }catch(e){} }",
+     "function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} try{ window.ML && ML.save(S); }catch(e){} }\nfunction fzGet(){ try{ return Math.max(-3, Math.min(5, +(localStorage.getItem('ml.fz') || 0))); }catch(e){ return 0; } }\nfunction fzSet(v){ v = Math.max(-3, Math.min(5, v)); try{ localStorage.setItem('ml.fz', String(v)); }catch(e){} document.documentElement.style.setProperty('--fzk', String(1 + v * 0.07)); }\nfzSet(fzGet());"),
+    ('.opt.ounsure{border-color:#f5b301}',
+     '.opt.ounsure{border-color:#f5b301}\n.optrow.hast{display:block;position:relative}.optrow.hast .opt{padding-right:96px}\n.otools{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:6px}\n.otools .otool{width:38px;height:38px;font-size:15px}\n.booklet{zoom:var(--fzk,1)}\n.fzb{display:inline-flex;gap:2px;margin-left:4px}.fzb .btn{padding:4px 9px;font-size:13px}'),
+]
+
+
 def apply_patches(s, strict=True):
     for a, b in PATCHES:
         if b in s:

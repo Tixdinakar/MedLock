@@ -363,6 +363,11 @@ html.mlfs body.dock-r .sheet.docked .sheet-head{padding-right:56px}
 .opt.elim>span:last-child{text-decoration:line-through;opacity:.45}
 .opt.elim .bub{opacity:.45}
 .opt.ounsure{border-color:#f5b301}
+.optrow.hast{display:block;position:relative}.optrow.hast .opt{padding-right:96px}
+.otools{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:6px}
+.otools .otool{width:38px;height:38px;font-size:15px}
+.booklet{zoom:var(--fzk,1)}
+.fzb{display:inline-flex;gap:2px;margin-left:4px}.fzb .btn{padding:4px 9px;font-size:13px}
 /* 2.2: kısmen emin değilim (şıkta ?) */
 .row.puns .no{box-shadow:inset 0 0 0 2px #f5b301;border-radius:4px}
 .unsb.half{border-color:#f5b301;color:#7a5800;background:linear-gradient(90deg,#f5b30166 50%,var(--surface) 50%)}
@@ -444,6 +449,9 @@ function load(){
   }catch(e){ return null; }
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} try{ window.ML && ML.save(S); }catch(e){} }
+function fzGet(){ try{ return Math.max(-3, Math.min(5, +(localStorage.getItem('ml.fz') || 0))); }catch(e){ return 0; } }
+function fzSet(v){ v = Math.max(-3, Math.min(5, v)); try{ localStorage.setItem('ml.fz', String(v)); }catch(e){} document.documentElement.style.setProperty('--fzk', String(1 + v * 0.07)); }
+fzSet(fzGet());
 
 let S = load() || blank();
 let sheetOpen = false;
@@ -516,7 +524,7 @@ function headerHTML(){
   if(S.view === "quiz" && r){
     const timed = r.mode === "timed" && !r.finished;
     h += '<div class="tools"><span class="chip">' + (window.ML ? MODE_SHORT : MODE_NAME)[r.mode] + '</span>'
-      + '<span class="chip" title="' + (timed ? "Kalan süre" : "Geçen süre") + '">' + (timed ? "Kalan" : "Süre") + ' <span class="timer' + (timed && remaining(r) <= 60 ? " low" : "") + '" id="timer">' + timerText(r) + '</span></span>' + (r.finished ? '' : '<button class="btn ghost ml-pz" type="button" data-act="pause" title="Ara ver" aria-label="Ara ver">Ara ver</button>')
+      + '<span class="chip" title="' + (timed ? "Kalan süre" : "Geçen süre") + '">' + (timed ? "Kalan" : "Süre") + ' <span class="timer' + (timed && remaining(r) <= 60 ? " low" : "") + '" id="timer">' + timerText(r) + '</span></span>' + (r.finished ? '' : '<button class="btn ghost ml-pz" type="button" data-act="pause" title="Ara ver" aria-label="Ara ver">Ara ver</button>') + '<span class="fzb"><button class="btn ghost" type="button" data-act="fz" data-d="-1" aria-label="Yazıyı küçült">A−</button><button class="btn ghost" type="button" data-act="fz" data-d="1" aria-label="Yazıyı büyüt">A+</button></span>'
       + '<span class="sp"></span><button class="btn ghost" type="button" data-act="home">Kapak</button>'
       + (r.finished ? '<button class="btn" type="button" data-act="to-result">Sonuç</button>' : '<button class="btn" type="button" data-act="finish-ask">Bitir</button>')
       + '</div>';
@@ -727,8 +735,8 @@ function quizHTML(){
     const om = (r.om && r.om[id] && r.om[id][i]) || "";
     const tl = rev ? "" : '<button type="button" class="otool u' + (om === "u" ? " on" : "") + '" data-act="otool" data-i="' + i + '" data-m="u" aria-label="' + L[i] + ' şıkkından emin değilim">?</button>'
       + '<button type="button" class="otool x' + (om === "x" ? " on" : "") + '" data-act="otool" data-i="' + i + '" data-m="x" aria-label="' + L[i] + ' şıkkını ele">✕</button>';
-    return '<li class="optrow"><button type="button" class="opt' + (c ? " " + c : "") + dim + (om === "x" ? " elim" : om === "u" ? " ounsure" : "") + '" data-act="choose" data-i="' + i + '"' + (rev ? " disabled" : "") + ' aria-pressed="' + (a === i) + '">'
-      + '<span class="bub" aria-hidden="true">' + L[i] + '</span><span><span class="sr">' + L[i] + ' şıkkı: </span>' + t + '</span></button>' + tl + '</li>';
+    return '<li class="optrow' + (tl ? ' hast' : '') + '"><button type="button" class="opt' + (c ? " " + c : "") + dim + (om === "x" ? " elim" : om === "u" ? " ounsure" : "") + '" data-act="choose" data-i="' + i + '"' + (rev ? " disabled" : "") + ' aria-pressed="' + (a === i) + '">'
+      + '<span class="bub" aria-hidden="true">' + L[i] + '</span><span><span class="sr">' + L[i] + ' şıkkı: </span>' + t + '</span></button>' + (tl ? '<span class="otools">' + tl + '</span>' : '') + '</li>';
   }).join("");
   let fb = "";
   if(rev){
@@ -879,6 +887,7 @@ document.addEventListener("click", e => {
     case "otool": { const r2 = S.run; if(!r2 || r2.finished) break; const id2 = r2.ids[r2.cur], i2 = +el.dataset.i, m2 = el.dataset.m; r2.om = r2.om || {}; const o2 = r2.om[id2] = r2.om[id2] || {}; if(o2[i2] === m2) delete o2[i2]; else o2[i2] = m2; if(m2 === "x" && o2[i2] === "x" && r2.ans && r2.ans[id2] === i2 && !revealed(r2, id2)) { delete r2.ans[id2]; } save(); render(); break; }
     case "prev": go(-1); break;
     case "next": go(1); break;
+    case "fz": { fzSet(fzGet() + (+el.dataset.d)); break; }
     case "pause": { const r = S.run; if(!r || r.finished) break; r.paused = true; save(); try{ window.ML && ML.pause && ML.pause(true); }catch(e){} pauseShow(); break; }
     case "unpause": { const r = S.run; if(r) r.paused = false; save(); try{ window.ML && ML.pause && ML.pause(false); }catch(e){} const o = document.getElementById("pauseov"); if(o) o.remove(); break; }
     case "finish-ask":
