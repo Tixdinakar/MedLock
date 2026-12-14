@@ -810,5 +810,3 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 .scr canvas{display:block;width:100%;height:240px;box-sizing:border-box;border:1px dashed var(--line-2);border-radius:10px;background:var(--surface) radial-gradient(circle, var(--line-2) 1px, transparent 1.3px) 0 0/24px 24px;color:var(--ink);cursor:crosshair}
 .scr canvas.big{height:min(70vh,560px)}
 .scr-n{font-size:11.5px;color:var(--muted);margin:5px 2px 0}
-/* 14 Ara: Buğra "yanlar bir tık daha küçültülebilir" */
-@media (min-width:900px){ .page.rvpage, #shell.fs .page.rvpage{max-width:980px;margin-left:auto;margin-right:auto} }
