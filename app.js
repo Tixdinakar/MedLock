@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5";
+const VERSION = "2.5.1";
 const CHANGES = [
+  { v: "2.5.1", d: "2026-12-14", l: [
+    "Tekrar ekranı tablette ve tam ekranda daha geniş, yazılar büyük; Sona at ve Bilmiyorum sağ altta sabit",
+    "Tıbbi Biyoloji'ye DNA izolasyonu pratiği: slaytlar, kartlar, 10 soru ve 5 çıkmış",
+  ] },
   { v: "2.5", d: "2026-12-14", l: [
     "Tekrar ekranında tam ekran, şık başına ? ve ✕, \"Bilmiyorum\" ve \"Sona at\" düğmeleri; bir şıktan emin değilsen doğru yapsan da yarın yeniden gelir",
     "✕ ile elediğin şık artık işaretlenemiyor (testte de tekrarda da)",
@@ -198,7 +202,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "335f53bae3";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "435f424414";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2493,7 +2497,7 @@ async function viewSession(q) {
   const rank = k => { const i = X7.findIndex(x => x.has(srsKeyItem(k))); return i < 0 ? 99 : i; };
   keys = shuffled(keys).sort((a, b) => rank(a) - rank(b));
   main().innerHTML = '<div class="fill">' + bar({ title: "Tekrar", solid: 1, back: "#/tekrar", crumb: cf ? esc(cf) : all ? "Bütün liste" : "Bugünün soruları", actions: '<button class="ibtn" id="fsb" title="Tam ekran" aria-label="Tam ekran">' + icon("full") + "</button>" })
-    + '<div class="doc" style="padding:16px 12px 60px"><div class="page narrow" id="rv" style="padding:0"><div class="loading"><div class="spin"></div></div></div></div></div>';
+    + '<div class="doc" style="padding:16px 12px 60px"><div class="page narrow rvpage" id="rv" style="padding:0"><div class="loading"><div class="spin"></div></div></div></div></div>';
   fsBind();
   const items = Array.from(new Set(keys.map(k => k.split("|")[0]))).map(id => id === "lex" ? LEXITEM : id === "lat" ? LATITEM : S.byId[id]);
   await Promise.all(items.map(loadTest));
@@ -2531,7 +2535,7 @@ async function viewSession(q) {
     const L = ["A", "B", "C", "D", "E"], ord = optOrder(qq), ca = ord.indexOf(qq.a);
     box.innerHTML = head + '<div class="card qcard"><div class="crumb"><i class="cdot" style="background:' + ccol(it.c) + '"></i>' + esc(ct(it.c, it.t)) + " · " + esc(tname(it.c, qq.t)) + (s[cur.k] && s[cur.k].w > 1 ? " · " + s[cur.k].w + ". kez" : "") + "</div>"
       + qHTML(qq) + '<ul class="opts rvopts">' + ord.map((oi, i) => '<li class="rvrow"><button class="opt" data-i="' + i + '"><span class="bub">' + L[i] + "</span><span>" + qq.o[oi] + '</span></button><span class="rvt"><button class="otool u" data-t="u" data-i="' + i + '" aria-label="' + L[i] + ' şıkkından emin değilim">?</button><button class="otool x" data-t="x" data-i="' + i + '" aria-label="' + L[i] + ' şıkkını ele">✕</button></span></li>').join("")
-      + '</ul><div class="qnav rvpre"><button class="btn" id="rvskip" title="Bu soruyu oturumun sonuna at">Sona at</button><button class="btn" id="rvidk">Bilmiyorum</button></div><div id="fbx"></div></div>';
+      + '</ul><div id="fbx"></div></div><div class="qnav rvpre"><button class="btn" id="rvskip" title="Bu soruyu oturumun sonuna at">Sona at</button><button class="btn" id="rvidk">Bilmiyorum</button></div>';
     // 2.5 (14 Ara, Buğra): tekrarda da şık başına ? (emin değilim) ve ✕ (ele); elenen şık seçilemez; Bilmiyorum; Sona at
     const om = {};
     const paint = () => $$(".rvrow", box).forEach(li => { const i = +li.querySelector(".opt").dataset.i, m = om[i];

@@ -785,3 +785,19 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 .opt.elim{opacity:.5}.opt.elim span:last-child{text-decoration:line-through}
 .opt.ounsure{border-color:#f5b301}
 .rvpre{margin-top:10px}
+
+/* 2.5.1 (14 Ara, Buğra: tekrar ekranı daha konforlu): geniş ekranda geniş kart, büyük yazı; Sona at/Bilmiyorum sağ altta sabit */
+.rvpre{position:sticky;bottom:12px;justify-content:flex-end;margin-top:14px;z-index:5}
+.rvpre .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+@media (min-width:900px){
+  .page.rvpage{max-width:1120px}
+  .rvpage .qcard{padding:28px 32px;min-height:62vh}
+  .rvpage .qcard .stem{font-size:21px;line-height:1.5;margin-bottom:20px}
+  .rvpage .qcard ol.roman{font-size:19px}
+  .rvpage .opt{font-size:18.5px;padding:14px 16px}
+  .rvpage .opt .bub{width:34px;height:34px;font-size:15px}
+  .rvpage .opts{gap:12px}
+  .rvpage .rvt .otool{width:52px;height:52px;font-size:19px}
+  .rvpage .fb{font-size:16.5px}
+}
+#shell.fs .rvpre{position:fixed;right:28px;bottom:24px;margin:0}
