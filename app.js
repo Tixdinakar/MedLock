@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.3";
+const VERSION = "2.3.1";
 const CHANGES = [
+  { v: "2.3.1", d: "2026-12-14", l: [
+    "Tekrarda alttaki düğmelerin çevresindeki koyu alan kalktı",
+    "İşlem alanında kalemin yan tuşuna basılı tutarak silebilirsin (tekrarda ve testte)"
+  ] },
   { v: "2.3", d: "2026-12-14", l: [
     "Kurul 2 için her dersin tekrar özeti ders sayfasının en üstünde; her konunun kısa tekrar özeti konu kartında (Özet). Uzun konu anlatımlarının adı artık \"Not\"",
     "Kurul 2 sorularının açıklamaları yeniden yazıldı: doğru cevabın nedeni, hesaplarda adım adım çözüm; fazla ayrıntıcı ve kopya sorular ayıklandı",
@@ -190,7 +194,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "2b460dfdbe";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "d1cd1adb25";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2503,9 +2507,11 @@ function scrRv(host, key, q) {
   const erase = p => { const R = 12 / k(), n = d.s.length; d.s = d.s.filter(st => !st.some(x => Math.abs(x[0] - p[0]) < R && Math.abs(x[1] - p[1]) < R)); if (d.s.length !== n) redraw(); };
   cv.style.touchAction = scrRU.finger ? "none" : "pan-y";
   cv.addEventListener("pointerover", ta);
+  cv.addEventListener("contextmenu", e => e.preventDefault());
   cv.addEventListener("pointerdown", e => { ta(e); if (!can(e) || pid !== null) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) {}
-    er = scrRU.tool === "er" || (e.buttons & 32) === 32 || e.button === 5; const p = pos(e); if (er) erase(p); else { cur = [p]; d.s.push(cur); line(cur); } });
+    er = scrRU.tool === "er" || (e.pointerType === "pen" && ((e.buttons & 34) !== 0 || e.button === 2)) || e.button === 5; const p = pos(e); if (er) erase(p); else { cur = [p]; d.s.push(cur); line(cur); } });
   cv.addEventListener("pointermove", e => { if (e.pointerId !== pid) { if (pid === null) ta(e); return; } e.preventDefault();
+    if (!er && e.pointerType === "pen" && (e.buttons & 34)) { er = true; if (cur && cur.length < 3) { d.s.pop(); redraw(); } cur = null; }
     const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; (evs.length ? evs : [e]).forEach(ev => { const p = pos(ev); if (er) erase(p); else if (cur) { cur.push(p); line(cur, cur.length - 1); } }); });
   const end = e => { if (e.pointerId !== pid) return; pid = null; cur = null; er = false; };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);

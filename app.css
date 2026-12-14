@@ -788,7 +788,7 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 
 /* 2.5.1 (14 Ara, Buğra: tekrar ekranı daha konforlu): geniş ekranda geniş kart, büyük yazı; Sona at/Bilmiyorum sağ altta sabit */
 .rvpre{position:sticky;bottom:12px;justify-content:flex-end;margin-top:14px;z-index:5}
-.rvpre .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.rvpre .btn{min-height:48px;padding:0 22px;font-size:16px}
 @media (min-width:900px){
   .page.rvpage{max-width:1120px}
   .rvpage .qcard{padding:28px 32px;min-height:62vh}
@@ -819,4 +819,4 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 @media (min-width:900px){.rvpage .rvt .otool{width:40px;height:40px;font-size:16px}}
 .rvpage .qcard{zoom:var(--fzk,1)}
 .fzx{font:700 14px var(--f-ui,system-ui);width:auto;padding:0 8px}
-.rvpre{border-top:1px solid var(--line);padding-top:10px;background:var(--bg)}
+.rvpre{background:none;border:0;box-shadow:none}

@@ -319,17 +319,19 @@ function scrMount(){
   const eraseAt = p => { const R = 12 / k(), n = d.s.length; d.s = d.s.filter(st => !st.some(q => Math.abs(q[0] - p[0]) < R && Math.abs(q[1] - p[1]) < R)); if(d.s.length !== n) draw(); };
   cv.style.touchAction = scrUI.finger ? "none" : "pan-y";
   cv.addEventListener("pointerover", setTA);
+  cv.addEventListener("contextmenu", e => e.preventDefault());
   cv.addEventListener("pointerdown", e => {
     setTA(e);
     if(!canDraw(e) || pid !== null) return;
     e.preventDefault(); pid = e.pointerId; try{ cv.setPointerCapture(pid); }catch(_){}
-    erasing = scrUI.tool === "er" || (e.buttons & 32) === 32 || e.button === 5;
+    erasing = scrUI.tool === "er" || (e.pointerType === "pen" && ((e.buttons & 34) !== 0 || e.button === 2)) || e.button === 5;
     const p = pos(e);
     if(erasing) eraseAt(p); else { cur = [p]; d.s.push(cur); line(cur); }
   });
   cv.addEventListener("pointermove", e => {
     if(e.pointerId !== pid){ if(pid === null) setTA(e); return; }
     e.preventDefault();
+    if(!erasing && e.pointerType === "pen" && (e.buttons & 34)){ erasing = true; if(cur && cur.length < 3){ d.s.splice(d.s.indexOf(cur), 1); draw(); } cur = null; }
     const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     (evs.length ? evs : [e]).forEach(ev => { const p = pos(ev); if(erasing) eraseAt(p); else if(cur){ cur.push(p); line(cur, cur.length - 1); } });
   });
