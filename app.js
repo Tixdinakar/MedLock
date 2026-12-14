@@ -4,8 +4,11 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.3.4";
+const VERSION = "2.3.5";
 const CHANGES = [
+  { v: "2.3.5", d: "2026-12-14", l: [
+    "Slayt açılınca üstte çıkan \"Okumadan önce 5 soru?\" kutusu kaldırıldı"
+  ] },
   { v: "2.3.4", d: "2026-12-14", l: [
     "Tam ekranda slaytlar ekranı dolduruyor (bilgisayarda ve geniş ekranda küçük kalıyordu)"
   ] },
@@ -203,7 +206,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "c4e3fc2298";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "28f212352b";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1697,8 +1700,8 @@ function viewDoc(id, page, q) {
   const rb = $("#rdok"), drawRd = () => { const ok = (PS.get("rd", {})[it.id] || {}).ok; rb.className = "btn" + (ok ? " done" : " primary"); rb.innerHTML = icon("check") + (ok ? "Okundu" : "Okudum"); };
   if (rb) { drawRd(); rb.onclick = () => { const ok = !(PS.get("rd", {})[it.id] || {}).ok; rdSet(it.id, null, ok); drawRd(); toast(ok ? "Okundu olarak işaretlendi" : "İşaret kaldırıldı"); }; }
   const dq = $("#dq10"); if (dq) dq.onclick = () => { dq.disabled = true; startDeckQuiz(it.id, 10).finally(() => { dq.disabled = false; }); };
-  // Ön test: deste ilk kez açılınca, sorusu varsa okumadan önce 5 soru (isteğe bağlı)
-  if (first && it.k === "slayt" && nq >= 5) {
+  // Ön test bandı 2.3.5'te kaldırıldı (Buğra: gereksiz); "Bu desteden 10 soru" destenin sonunda duruyor
+  if (false) {
     $("#doc").insertAdjacentHTML("beforebegin", '<div class="pretest"><span class="txt"><b>Okumadan önce 5 soru?</b><small>Bilmemen normal: önce denemek, okuyunca daha iyi akılda kalmasını sağlar. İsteğe bağlı.</small></span>'
       + '<button class="btn primary sm" id="ptgo">Dene</button><button class="ibtn" id="ptx" aria-label="Kapat">' + icon("close") + "</button></div>");
     $("#ptgo").onclick = () => startDeckQuiz(it.id, 5, true);
