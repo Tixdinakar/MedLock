@@ -4,8 +4,11 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.3.2";
+const VERSION = "2.3.3";
 const CHANGES = [
+  { v: "2.3.3", d: "2026-12-14", l: [
+    "İşlem alanında silmek için kalemin yan tuşuna ekrana değmeden önce bas, basılı tutarak çiz"
+  ] },
   { v: "2.3.2", d: "2026-12-14", l: [
     "Kalemin yan tuşuyla silme tabletinde çalışacak biçimde düzeltildi"
   ] },
@@ -197,7 +200,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "447dc91775";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "7ff8dccf0f";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2509,10 +2512,11 @@ function scrRv(host, key, q) {
   const ta = e => { cv.style.touchAction = (e.pointerType === "pen" || scrRU.finger) ? "none" : "pan-y"; };
   const erase = p => { const R = 12 / k(), n = d.s.length; d.s = d.s.filter(st => !st.some(x => Math.abs(x[0] - p[0]) < R && Math.abs(x[1] - p[1]) < R)); if (d.s.length !== n) redraw(); };
   cv.style.touchAction = scrRU.finger ? "none" : "pan-y";
-  cv.addEventListener("pointerover", ta);
+  cv.addEventListener("pointerover", e => { ta(e); hov(e); });
   const hov = e => { if (e.pointerType === "pen" && pid === null) pb = !e.pressure && (e.buttons & 1) === 1; };
-  // S Pen yan tuşu çizerken yalnız contextmenu olayı gönderir: o anki çizgi silgi yolu olur
-  cv.addEventListener("contextmenu", e => { e.preventDefault(); if (pid === null || er) return; er = true; const pts = cur || []; if (cur) { d.s.splice(d.s.indexOf(cur), 1); cur = null; redraw(); } pts.forEach(erase); });
+  // S Pen yan tuşu yalnız kalem havadayken görünür (buttons=1, basınç 0); ekrana değerken tarayıcıya hiçbir şey gelmez.
+  // contextmenu uzun basmadan da gelir, silgiye çevirmek için kullanılamaz.
+  cv.addEventListener("contextmenu", e => e.preventDefault());
   cv.addEventListener("pointerdown", e => { ta(e); if (!can(e) || pid !== null) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) {}
     er = scrRU.tool === "er" || (e.pointerType === "pen" && (pb || (e.buttons & 34) !== 0 || e.button === 2)) || e.button === 5; pb = false; const p = pos(e); if (er) erase(p); else { cur = [p]; d.s.push(cur); line(cur); } });
   cv.addEventListener("pointermove", e => { if (e.pointerId !== pid) { if (pid === null) { ta(e); hov(e); } return; } e.preventDefault();
