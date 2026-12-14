@@ -4,29 +4,16 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.1";
+const VERSION = "2.3";
 const CHANGES = [
-  { v: "2.5.1", d: "2026-12-14", l: [
-    "Tekrar ekranı tablette ve tam ekranda daha geniş, yazılar büyük; Sona at ve Bilmiyorum sağ altta sabit",
-    "Tıbbi Biyoloji'ye DNA izolasyonu pratiği: slaytlar, kartlar, 10 soru ve 5 çıkmış",
-  ] },
-  { v: "2.5", d: "2026-12-14", l: [
-    "Tekrar ekranında tam ekran, şık başına ? ve ✕, \"Bilmiyorum\" ve \"Sona at\" düğmeleri; bir şıktan emin değilsen doğru yapsan da yarın yeniden gelir",
-    "✕ ile elediğin şık artık işaretlenemiyor (testte de tekrarda da)",
-    "Altıncı ve sonraki öncüllerde numara yerine \"undefined\" yazması düzeldi",
-  ] },
-  { v: "2.4", d: "2026-12-14", l: [
-    "Karma, kurul provası, soru bankası ve deste testinde aynı bilgiyi soran iki soru artık aynı denemeye birlikte gelmiyor",
-    "Kurul 2 sorularının açıklamaları yeniden yazıldı: doğru cevabın nedeni, hesaplarda adım adım çözüm",
-    "Her konuya kısa tekrar özeti (konu kartında Özet)",
-  ] },
-  { v: "2.3", d: "2026-12-13", l: [
-    "Her dersin Kurul 2 tekrar özeti: ders sayfasının en üstünde (ana odaklar, hocanın vurguladıkları, çıkmışta sorulanlar)",
-    "Uzun konu anlatımlarının adı artık \"Not\"; kısa tekrar özetleri \"Özet\"",
-  ] },
-  { v: "2.2.1", d: "2026-12-11", l: [
-    "Çıkmışın aslı artık doğru dersin PDF'ini açıyor (Kurul 2'de hep Davranış açılıyordu)",
-    "Çıkmış düğmesinde sorunun sayfadaki yeri de yazıyor (ör. Zeynep Akbulut, 1. soru)",
+  { v: "2.3", d: "2026-12-14", l: [
+    "Kurul 2 için her dersin tekrar özeti ders sayfasının en üstünde; her konunun kısa tekrar özeti konu kartında (Özet). Uzun konu anlatımlarının adı artık \"Not\"",
+    "Kurul 2 sorularının açıklamaları yeniden yazıldı: doğru cevabın nedeni, hesaplarda adım adım çözüm; fazla ayrıntıcı ve kopya sorular ayıklandı",
+    "Karma, kurul provası, soru bankası ve deste testinde aynı bilgiyi soran iki soru aynı denemeye birlikte gelmiyor",
+    "Tekrar ekranı yenilendi: tam ekran, şık başına ? ve ✕, Bilmiyorum, Sona at (sağ altta sabit), işlem alanı; tablette geniş kart ve büyük yazı",
+    "✕ ile elediğin şık artık işaretlenemiyor; altıncı ve sonraki öncüllerde \"undefined\" yazması düzeldi",
+    "Çıkmışın aslı doğru dersin PDF'ini açıyor ve sorunun sayfadaki yerini yazıyor (ör. Zeynep Akbulut, 1. soru)",
+    "Tıbbi Biyoloji'ye DNA izolasyonu pratiği: slaytlar, kartlar, sorular ve çıkmışlar",
   ] },
   { v: "2.2", d: "2026-12-09", l: [
     "Tekrar yaparken geçen süre artık Saat'te sayılıyor (önceden 0 yazıyordu)",
@@ -202,7 +189,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "435f424414";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "7df91aae08";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1164,7 +1151,7 @@ function viewHome() {
 // Güncellemeden sonra ana sayfada bir kez görünen kısa not (cihaz başına)
 function updCard() {
   const seen = LS.get("ml.seenv", null);
-  const news = seen == null ? CHANGES.slice(0, 1) : CHANGES.filter(c => vcmp(c.v, seen) > 0);   // ilk kez açan cihaz yalnız son sürümü görür
+  const news = seen == null || vcmp(seen, VERSION) > 0 ? CHANGES.slice(0, 1) : CHANGES.filter(c => vcmp(c.v, seen) > 0);   // 14 Ara: 2.4–2.5.1 tek 2.3 notunda birleşti; onları görmüş cihaz 2.3 notunu yine görür   // ilk kez açan cihaz yalnız son sürümü görür
   if (!news.length) return "";
   return '<div class="card upd" id="updc"><div class="uh"><span class="k">Yeni sürüm</span><b>MedLock ' + VERSION + '</b><button class="ibtn" id="updx" aria-label="Kapat">' + icon("close") + "</button></div>"
     + news.map(c => '<div class="uv">' + (news.length > 1 ? "<small>" + c.v + "</small>" : "") + "<ul>" + c.l.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>").join("")
@@ -2488,6 +2475,45 @@ document.addEventListener("click", e => {
 // Şıkları birbirine dayanan sorular karıştırılmaz ("hepsi", "I ve II", "A ve B"...)
 const NOSHUF = /(hepsi|hiçbiri|hicbiri|tümü|tumu|yukarıdaki|yukaridaki|^\s*[IVX]+(\s*(,|ve|-|–)\s*[IVX]+)+\s*$|\b[A-E] ve [A-E]\b)/i;
 const optOrder = qq => qq.o.some(o => NOSHUF.test(strip(o))) ? qq.o.map((_, i) => i) : shuffled(qq.o.map((_, i) => i));
+// İşlem alanı (tekrar ekranı; motordaki scrHTML/scrMount'un sadeleşmiş hâli): kalem/fare yazar, parmak kaydırır ("Parmakla da yaz" seçilirse yazar),
+// silgi (kalemin silgi tuşu da), geri al, temizle, büyüt; çizim soru başına bu oturumda (SCRR) durur; hesaplı sorularda kendiliğinden açık
+const SCRR = {}, scrRU = { tool: "pen", finger: false, big: false, open: {} };
+const isCalcQ = q => { const t = strip((q.p || "") + " " + q.q + " " + (q.q2 || "") + " " + (q.l || []).join(" ") + " " + (q.o || []).join(" "));
+  return /\d/.test(t) && /hesapla|kaçtır|kaç olur|kaç olarak|kaç bulunur|değeri nedir|değeri kaç|ortalama|standart sapma|varyans|medyan|ortanca|yüzde/i.test(t) && (t.match(/\d+(?:[.,]\d+)?/g) || []).length >= 2; };
+function scrRv(host, key, q) {
+  const d = SCRR[key] || (SCRR[key] = { w: 0, s: [] });
+  const open = scrRU.open[key] !== undefined ? scrRU.open[key] : (d.s.length > 0 || isCalcQ(q));
+  if (!open) { host.innerHTML = '<button type="button" class="scr-open">✎ İşlem alanı</button>'; host.firstChild.onclick = () => { scrRU.open[key] = true; scrRv(host, key, q); }; return; }
+  const b = (t, l, on) => '<button type="button" class="stb' + (on ? " on" : "") + '" data-t="' + t + '">' + l + "</button>";
+  host.innerHTML = '<div class="scr"><div class="scr-bar"><b>İşlem alanı</b>' + b("pen", "Kalem", scrRU.tool === "pen") + b("er", "Silgi", scrRU.tool === "er") + b("undo", "Geri al") + b("clr", "Temizle")
+    + b("fin", "Parmakla da yaz", scrRU.finger) + b("big", scrRU.big ? "Küçült" : "Büyüt") + b("close", "Kapat") + '</div><canvas class="scrc' + (scrRU.big ? " big" : "") + '"></canvas>'
+    + '<p class="scr-n">' + (scrRU.finger ? "Parmak da yazıyor; sayfayı alanın dışından kaydır." : "Kalem yazar, parmak sayfayı kaydırır.") + "</p></div>";
+  const cv = host.querySelector("canvas"), ctx = cv.getContext("2d");
+  let W = 0, H = 0, cur = null, er = false, pid = null;
+  const k = () => W / (d.w || W || 1);
+  const line = (st, from) => { const f = k(); ctx.strokeStyle = ctx.fillStyle = getComputedStyle(cv).color; ctx.lineCap = ctx.lineJoin = "round";
+    if (st.length === 1) { ctx.beginPath(); ctx.arc(st[0][0] * f, st[0][1] * f, 1.5, 0, 7); ctx.fill(); return; }
+    for (let i = Math.max(1, from || 1); i < st.length; i++) { const a = st[i - 1], c = st[i]; ctx.lineWidth = (1.3 + 2.4 * c[2] / 100) * Math.max(.6, f); ctx.beginPath(); ctx.moveTo(a[0] * f, a[1] * f); ctx.lineTo(c[0] * f, c[1] * f); ctx.stroke(); } };
+  const redraw = () => { ctx.clearRect(0, 0, W, H); d.s.forEach(st => line(st)); };
+  const size = () => { const rc = cv.getBoundingClientRect(), r = window.devicePixelRatio || 1; W = rc.width; H = rc.height; if (!W) return; cv.width = Math.round(W * r); cv.height = Math.round(H * r); ctx.setTransform(r, 0, 0, r, 0, 0); if (!d.w) d.w = W; redraw(); };
+  const pos = e => { const rc = cv.getBoundingClientRect(), f = k(); return [Math.round((e.clientX - rc.left) / f * 10) / 10, Math.round((e.clientY - rc.top) / f * 10) / 10, Math.round((e.pressure > 0 ? e.pressure : .5) * 100)]; };
+  const can = e => e.pointerType === "pen" || e.pointerType === "mouse" || scrRU.finger;
+  const ta = e => { cv.style.touchAction = (e.pointerType === "pen" || scrRU.finger) ? "none" : "pan-y"; };
+  const erase = p => { const R = 12 / k(), n = d.s.length; d.s = d.s.filter(st => !st.some(x => Math.abs(x[0] - p[0]) < R && Math.abs(x[1] - p[1]) < R)); if (d.s.length !== n) redraw(); };
+  cv.style.touchAction = scrRU.finger ? "none" : "pan-y";
+  cv.addEventListener("pointerover", ta);
+  cv.addEventListener("pointerdown", e => { ta(e); if (!can(e) || pid !== null) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) {}
+    er = scrRU.tool === "er" || (e.buttons & 32) === 32 || e.button === 5; const p = pos(e); if (er) erase(p); else { cur = [p]; d.s.push(cur); line(cur); } });
+  cv.addEventListener("pointermove", e => { if (e.pointerId !== pid) { if (pid === null) ta(e); return; } e.preventDefault();
+    const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; (evs.length ? evs : [e]).forEach(ev => { const p = pos(ev); if (er) erase(p); else if (cur) { cur.push(p); line(cur, cur.length - 1); } }); });
+  const end = e => { if (e.pointerId !== pid) return; pid = null; cur = null; er = false; };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  host.querySelectorAll(".stb").forEach(x => x.onclick = () => { const t = x.dataset.t;
+    if (t === "pen" || t === "er") scrRU.tool = t; else if (t === "undo") d.s.pop(); else if (t === "clr") d.s = []; else if (t === "fin") scrRU.finger = !scrRU.finger;
+    else if (t === "big") scrRU.big = !scrRU.big; else if (t === "close") scrRU.open[key] = false;
+    scrRv(host, key, q); });
+  requestAnimationFrame(size);
+}
 async function viewSession(q) {
   setNav("tekrar", true);
   trkSet("Tekrar"); S.cleanup.push(() => trkSet(""));   // 2.2: tekrar oturumundaki süre de sayılır (eskiden yalnız liste sayfası sayılıyordu)
@@ -2535,9 +2561,10 @@ async function viewSession(q) {
     const L = ["A", "B", "C", "D", "E"], ord = optOrder(qq), ca = ord.indexOf(qq.a);
     box.innerHTML = head + '<div class="card qcard"><div class="crumb"><i class="cdot" style="background:' + ccol(it.c) + '"></i>' + esc(ct(it.c, it.t)) + " · " + esc(tname(it.c, qq.t)) + (s[cur.k] && s[cur.k].w > 1 ? " · " + s[cur.k].w + ". kez" : "") + "</div>"
       + qHTML(qq) + '<ul class="opts rvopts">' + ord.map((oi, i) => '<li class="rvrow"><button class="opt" data-i="' + i + '"><span class="bub">' + L[i] + "</span><span>" + qq.o[oi] + '</span></button><span class="rvt"><button class="otool u" data-t="u" data-i="' + i + '" aria-label="' + L[i] + ' şıkkından emin değilim">?</button><button class="otool x" data-t="x" data-i="' + i + '" aria-label="' + L[i] + ' şıkkını ele">✕</button></span></li>').join("")
-      + '</ul><div id="fbx"></div></div><div class="qnav rvpre"><button class="btn" id="rvskip" title="Bu soruyu oturumun sonuna at">Sona at</button><button class="btn" id="rvidk">Bilmiyorum</button></div>';
+      + '</ul><div id="fbx"></div></div><div id="rvscr"></div><div class="qnav rvpre"><button class="btn" id="rvskip" title="Bu soruyu oturumun sonuna at">Sona at</button><button class="btn" id="rvidk">Bilmiyorum</button></div>';
     // 2.5 (14 Ara, Buğra): tekrarda da şık başına ? (emin değilim) ve ✕ (ele); elenen şık seçilemez; Bilmiyorum; Sona at
     const om = {};
+    scrRv($("#rvscr", box), cur.k, qq);
     const paint = () => $$(".rvrow", box).forEach(li => { const i = +li.querySelector(".opt").dataset.i, m = om[i];
       li.querySelector(".opt").classList.toggle("elim", m === "x"); li.querySelector(".opt").classList.toggle("ounsure", m === "u");
       li.querySelector(".otool.u").classList.toggle("on", m === "u"); li.querySelector(".otool.x").classList.toggle("on", m === "x"); });
