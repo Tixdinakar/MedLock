@@ -648,6 +648,8 @@ div.hvr{cursor:default;margin-bottom:6px}
 .hlnav .ibtn:hover,.hlnav .ibtn:focus-visible{background:rgba(255,255,255,.14)}
 .hlnav [data-hn="1"] svg{transform:rotate(180deg)}
 .shell.fs .hlnav{top:58px}
+/* 2.3.4: tam ekranda yatay slayt ekrana sığacak en büyük boyutta (1100 px sınırı yok) */
+.shell.fs .doc:not(.zoomed) .pg:not(.portrait){max-width:none;width:min(100%,calc((100vh - 30px) * var(--ar,1.333)))}
 /* 1.4: süre düzeltme */
 h2.sec-a .lnk{background:none;border:0;padding:6px 0;margin:-6px 0;color:var(--accent);font:inherit;font-size:13.5px;text-transform:none;letter-spacing:0;cursor:pointer}
 .bcol[data-tfix]{cursor:pointer}

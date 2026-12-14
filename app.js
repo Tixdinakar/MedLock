@@ -4,8 +4,11 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.3.3";
+const VERSION = "2.3.4";
 const CHANGES = [
+  { v: "2.3.4", d: "2026-12-14", l: [
+    "Tam ekranda slaytlar ekranı dolduruyor (bilgisayarda ve geniş ekranda küçük kalıyordu)"
+  ] },
   { v: "2.3.3", d: "2026-12-14", l: [
     "İşlem alanında silmek için kalemin yan tuşuna ekrana değmeden önce bas, basılı tutarak çiz"
   ] },
@@ -200,7 +203,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "7ff8dccf0f";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "c4e3fc2298";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1493,7 +1496,7 @@ function mountDoc(el, it, page, opts) {
   let html = hls.length > 1 ? '<div class="hlnav"><div><button type="button" class="ibtn" data-hn="-1" aria-label="Önceki işaretli sayfa">' + icon("back") + '</button><span>İşaretli <b class="hli">–</b> / ' + hls.length + '</span><button type="button" class="ibtn" data-hn="1" aria-label="Sonraki işaretli sayfa">' + icon("back") + "</button></div></div>" : "";
   for (let p = 1; p <= it.n; p++) {
     // sayfa numarası ve "soruyla ilgili" etiketi görselin üstüne değil altına yazılır
-    html += '<figure class="pg' + ((it.r || 1.333) < 1 ? " portrait" : "") + (hl.has(p) ? " hl" : "") + '" data-p="' + p + '"><div class="pgi"><div class="ph" style="--ar:' + (it.r || 1.333) + '">' + p + "</div></div>"
+    html += '<figure class="pg' + ((it.r || 1.333) < 1 ? " portrait" : "") + (hl.has(p) ? " hl" : "") + '" data-p="' + p + '" style="--ar:' + (it.r || 1.333) + '"><div class="pgi"><div class="ph" style="--ar:' + (it.r || 1.333) + '">' + p + "</div></div>"
       + '<figcaption class="pn">' + p + " / " + it.n + (hl.has(p) ? ' <b class="hlt">' + (isEst(p) ? "tahmini sayfa" : "soruyla ilgili") + "</b>" : "") + hvBadge(it, p)
       + (opts.noteAdd ? '<button type="button" class="pnb" data-na="' + p + '">' + icon("edit") + "Not ekle</button>" : "") + '</figcaption><div class="pnotes" data-np="' + p + '"></div></figure>';
   }
@@ -1773,11 +1776,21 @@ const pagesLabel = (it, pages) => (it && it.k === "slayt" ? "slayt " : "sayfa ")
    Üst çubuk, alt sekmeler ve yan menü gizlenir; sağ üstte çıkış düğmesi. Geri tuşu önce tam ekrandan çıkar (ovOpen). */
 let FS = null;
 function fsBind() { const b = $("#fsb"); if (b) b.onclick = fsEnter; S.cleanup.push(() => fsExit(true)); }
+// 2.3.4: tam ekrana girip çıkınca slayt boyu değişir; açık sayfa yerinde kalsın
+function fsAnchor() {
+  const d = $(".doc"); if (!d) return () => {};
+  const top = d.getBoundingClientRect().top, pg = Array.from(d.querySelectorAll(".pg")).find(x => x.getBoundingClientRect().bottom > top + 2);
+  if (!pg) return () => {};
+  const r = pg.getBoundingClientRect(), f = r.height ? (top - r.top) / r.height : 0;
+  const go = () => { const t2 = d.getBoundingClientRect().top, r2 = pg.getBoundingClientRect(); d.scrollTop += (r2.top + f * r2.height) - t2; };
+  return () => { go(); requestAnimationFrame(go); setTimeout(go, 350); setTimeout(go, 800); };
+}
 function fsFrame(on) { const fr = $(".tpane iframe"); try { if (fr && fr.contentDocument) fr.contentDocument.documentElement.classList.toggle("mlfs", on); } catch (e) {} }
 function fsEnter() {
   if (FS) return;
   const sh = $("#shell"); if (!sh) return;
-  sh.classList.add("fs");
+  const keep = fsAnchor();
+  sh.classList.add("fs"); keep();
   const x = document.createElement("button");
   x.type = "button"; x.className = "fsx"; x.title = "Tam ekrandan çık"; x.setAttribute("aria-label", "Tam ekrandan çık"); x.innerHTML = icon("unfull");
   x.onclick = () => fsExit(false);
@@ -1792,7 +1805,9 @@ function fsExit(fromPop) {
   const f = FS; FS = null;
   fsDisarm(f);
   if (f.h && f.h !== f.h0) { FSKEEP = f.h; setTimeout(() => { FSKEEP = null; }, 1500); }   // geri dönülen kayıtta eski sayfa var: adresi koru, yeniden çizme
+  const keep = fsAnchor();
   const sh = $("#shell"); if (sh) sh.classList.remove("fs");
+  keep();
   f.x.remove(); fsFrame(false);
   if (document.fullscreenElement) { try { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   if (!fromPop) ovDone(f.tok); else { const i = OV.indexOf(f.tok); if (i >= 0) OV.splice(i, 1); }
