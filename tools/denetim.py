@@ -50,7 +50,7 @@ def hazirla(a):
         for n in [d.get("t")] + list(d.get("al") or []):
             if n:
                 names[n] = d["id"]
-    tests = [i for i in items if i["c"] == a.ders and i["k"] in ("test", "soru")
+    tests = [i for i in items if i["c"] == a.ders and (i["k"] == "test" or (i["k"] == "soru" and not os.path.isdir(os.path.join(V.repo, "d", i.get("x", "")))))
              and ((not a.kurul or i.get("g") == a.kurul) or i.get("cx"))]
     by = {}
     for t in tests:
