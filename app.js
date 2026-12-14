@@ -4,8 +4,13 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.3";
+const VERSION = "2.4";
 const CHANGES = [
+  { v: "2.4", d: "2026-12-14", l: [
+    "Karma, kurul provası, soru bankası ve deste testinde aynı bilgiyi soran iki soru artık aynı denemeye birlikte gelmiyor",
+    "Kurul 2 sorularının açıklamaları yeniden yazıldı: doğru cevabın nedeni, hesaplarda adım adım çözüm",
+    "Her konuya kısa tekrar özeti (konu kartında Özet)",
+  ] },
   { v: "2.3", d: "2026-12-13", l: [
     "Her dersin Kurul 2 tekrar özeti: ders sayfasının en üstünde (ana odaklar, hocanın vurguladıkları, çıkmışta sorulanlar)",
     "Uzun konu anlatımlarının adı artık \"Not\"; kısa tekrar özetleri \"Özet\"",
@@ -188,7 +193,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "37cb735a01";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "4542e46edd";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2708,6 +2713,19 @@ function allocate(total, weights, caps) {
   return res;
 }
 // Kurul provası / final denemesi: gerçek biçimde 100 soru, 100 dk; dersler arası dağılım ders saatine göre (katalogda kurullar[].saat)
+// 2.4: aynı bilgiyi soran "kardeş" sorulardan (katalogda sib, tools/kardes.py) bir denemeye yalnız biri girer;
+// n yoksa (Hepsi) kardeşler atlanmaz, sona eklenir
+function sibTake(L, n) {
+  const sib = (S.cat && S.cat.sib) || {}, seen = new Set(), out = [], rest = [];
+  for (const x of L) {
+    const g = sib[x[0] + "|" + x[1]];
+    if (g && seen.has(g)) { rest.push(x); continue; }
+    if (g) seen.add(g);
+    out.push(x);
+    if (n && out.length >= n) break;
+  }
+  return n ? out : out.concat(rest);
+}
 async function buildProva(gids, isFinal) {
   const tests = S.cat.items.filter(i => i.k === "test" && gids.includes(i.g));
   await Promise.all(tests.map(it => loadTest(it).catch(() => null)));
@@ -2722,7 +2740,7 @@ async function buildProva(gids, isFinal) {
   const al = allocate(total, w, caps), ids = [];
   Array.from(al.entries()).sort((a, b) => b[1] - a[1]).forEach(([c, n]) => {
     const L = shuffled(pool.get(c)).sort((a, b) => (qh[a[0] + "|" + a[1]] ? 1 : 0) - (qh[b[0] + "|" + b[1]] ? 1 : 0));   // önce hiç çözülmemişler
-    shuffled(L.slice(0, n)).forEach(x => ids.push(x));
+    shuffled(sibTake(L, n)).forEach(x => ids.push(x));
   });
   const ks = gids.map(kurulById).filter(Boolean), lab = isFinal ? "Final denemesi" : ks.length === 1 ? (ks[0].no ? "Kurul " + ks[0].no + " provası" : ks[0].name + " provası") : "Prova";
   return { at: Date.now(), k: "mix:" + Date.now(), t: lab + " · " + ids.length + " soru", c: al.size > 2 ? al.size + " ders" : Array.from(al.keys()).join(" + "), ids,
@@ -2740,7 +2758,7 @@ async function startDeckQuiz(deckId, n, pre) {
   const d = S.byId[deckId], qh = PS.get("qh", {});
   let L = shuffled(await deckQs(deckId));
   if (!L.length) return toast("Bu desteden henüz soru yok.");
-  L = L.sort((a, b) => (qh[a[0] + "|" + a[1]] ? 1 : 0) - (qh[b[0] + "|" + b[1]] ? 1 : 0)).slice(0, n);
+  L = sibTake(L.sort((a, b) => (qh[a[0] + "|" + a[1]] ? 1 : 0) - (qh[b[0] + "|" + b[1]] ? 1 : 0)), n);
   mixReplace({ at: Date.now(), k: "mix:" + Date.now(), t: (pre ? "Ön test · " : "Deste testi · ") + L.length + " soru", c: d.c, ids: shuffled(L), back: "#/d/" + deckId + "/1",
     d: pre ? "Okumadan önce dene: bilmemen normal; cevabı görüp sonra okuyunca daha iyi aklında kalır." : d.t + " destesinden sorular.", auto: { mode: "study" } });
   navTo("#/t/mix");
@@ -2789,7 +2807,7 @@ function bankSheet(title, L, ctx) {
       let P = L.filter(x => { const h = qh[x[0] + "|" + x[1]]; return st.f === "new" ? !h : st.f === "wrong" ? h && !h.l : true; });
       if (!P.length) return toast("Bu seçimde soru kalmadı.");
       P = shuffled(P); if (st.f === "all") P.sort((a, b) => (qh[a[0] + "|" + a[1]] ? 1 : 0) - (qh[b[0] + "|" + b[1]] ? 1 : 0));
-      if (st.n) P = P.slice(0, st.n);
+      P = sibTake(P, st.n);
       S.bankPref = { n: st.n, f: st.f, mode: st.mode };
       mixReplace({ at: Date.now(), k: "mix:" + Date.now(), t: title + " · " + P.length + " soru", c: ctx.c, ids: shuffled(P), back: ctx.back, bk: ctx.c + "|" + title,
         d: (st.f === "new" ? "Hiç çözmediğin" : st.f === "wrong" ? "Yanlış yaptığın" : "Önce çözmediklerin olmak üzere") + " sorular; bütün testlerden.", auto: { mode: st.mode, minutes: st.mode === "timed" ? P.length : 0 } });
@@ -2880,7 +2898,7 @@ async function viewMix(q) {
     $("#mk").onclick = () => {
       let P2 = pool();
       if (!P2.length) { toast("Bu seçimde soru kalmadı."); return; }
-      P2 = shuffled(P2); if (st.n) P2 = P2.slice(0, st.n);
+      P2 = sibTake(shuffled(P2), st.n);
       const cs = Array.from(new Set(P2.map(x => S.byId[x[0]].c)));
       go({ at: Date.now(), k: "mix:" + Date.now(), t: (fin ? "Final denemesi · " : "Karma deneme · ") + P2.length + " soru", c: cs.length > 2 ? cs.length + " ders" : cs.join(" + "), ids: P2,
         d: (st.f === "new" ? "Hiç çözmediğin" : st.f === "wrong" ? "Yanlış yaptığın" : "Seçtiğin konulardan") + " sorular, karışık sırayla.", auto: { mode: st.mode, minutes: st.mode === "timed" ? (st.min || P2.length) : 0 } });
