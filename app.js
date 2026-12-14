@@ -4,8 +4,13 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.3.5";
+const VERSION = "2.4";
 const CHANGES = [
+  { v: "2.4", d: "2026-12-15", l: [
+    "Plan: haftanın günlerine çalışacağın konuları ekle (Diğer › Plan). Bugünün planı ana sayfadaki Bugün kartında görünür",
+    "Desteyi \"Okudum\" diye işaretleyince ya da o gün o konudan en az 5 soru çözünce plandaki konu kendiliğinden bitmiş sayılır; istersen elle de işaretlersin",
+    "Her profilin planı kendine ait, senkronla kendi cihazlarına gider. Geçen haftanın planını tek dokunuşla kopyalayabilirsin"
+  ] },
   { v: "2.3.5", d: "2026-12-14", l: [
     "Slayt açılınca üstte çıkan \"Okumadan önce 5 soru?\" kutusu kaldırıldı"
   ] },
@@ -206,7 +211,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "28f212352b";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "ea0984fb2d";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -624,7 +629,7 @@ function mergeP(a, b) {
   const o = Object.assign({}, a);
   o.name = (b.at > a.at ? b.name : a.name) || a.name || b.name;
   o.srs = mergeMap(a.srs, b.srs, "u");
-  ["tres", "qh", "bm", "real", "eng", "rot", "last", "rep", "rd", "tx", "cd", "ux", "mx", "sn"].forEach(k => { o[k] = mergeMap(a[k], b[k], "at"); });
+  ["tres", "qh", "bm", "real", "eng", "rot", "last", "rep", "rd", "tx", "cd", "ux", "mx", "sn", "pl"].forEach(k => { o[k] = mergeMap(a[k], b[k], "at"); });
   o.cs = mergeMap(a.cs, b.cs, "u");
   const newer = (x, y) => !x ? y : !y ? x : (y.at || 0) > (x.at || 0) ? y : x;
   o.mix = newer(a.mix, b.mix); o.dz = newer(a.dz, b.dz);
@@ -762,6 +767,7 @@ function shell() {
     + '<a data-nav="tekrar" href="#/tekrar">' + icon("rep") + 'Tekrar<span class="badge" data-badge hidden></span></a>'
     + '<a data-nav="kartlar" href="#/kartlar">' + icon("cards") + 'Kartlar<span class="badge" data-cbadge hidden></span></a>'
     + '<a data-nav="ilerleme" href="#/ilerleme">' + icon("chart") + 'İlerleme</a>'
+    + '<a data-nav="plan" href="#/plan">' + icon("today") + 'Plan</a>'
     + '<a data-nav="saat" href="#/saat">' + icon("clock") + 'Saat</a>'
     + '<a data-nav="duello" href="#/duello">' + icon("duel") + 'Düello</a>'
     + '<a data-nav="karma" href="#/karma">' + icon("mix") + 'Karma deneme</a>'
@@ -784,10 +790,11 @@ function shell() {
   clockTick();
 }
 // Alttaki "Diğer": yukarı doğru açılan menü (telefonun geri tuşu kapatır)
-const MOREKEYS = ["kartlar", "ilerleme", "saat", "duello", "karma", "isaretler", "ayarlar"];   // 1.12: Çıkmışlar ve Latince ana sayfada ve Kütüphane'de
+const MOREKEYS = ["kartlar", "plan", "ilerleme", "saat", "duello", "karma", "isaretler", "ayarlar"];   // 1.12: Çıkmışlar ve Latince ana sayfada ve Kütüphane'de
 function moreItems() {
   const cn = cardsDueKeys().length;
   return [["kartlar", "#/kartlar", "cards", "Kartlar", cn ? cn + " kart tekrar bekliyor" : "Çevir, yaz ya da boşluk doldur"],
+    ["plan", "#/plan", "today", "Plan", "Haftalık çalışma planın"],
     ["ilerleme", "#/ilerleme", "chart", "İlerleme", "Seri, konu hakimiyeti, deneme geçmişi"],
     ["saat", "#/saat", "clock", "Saat", "Kronometre ve çalışma turu"],
     ["duello", "#/duello", "duel", "Düello", "Bugün kim ne kadar çalıştı"],
@@ -966,6 +973,7 @@ async function route() {
     if (a === "sozluk") return viewLexicon(q);
     if (a === "kurulum") return viewInstall(true);
     if (a === "saat") return viewClock();
+    if (a === "plan") return viewPlan(q);
     if (a === "duello") return viewDuel();
     if (a === "kartlar") return viewKartlar(parts, q);
     viewHome();
@@ -1135,6 +1143,7 @@ function viewHome() {
     + examRows()
     + (due.length ? '<a class="trow due" href="#/tekrar?s=1"><span class="ti">' + icon("rep") + '</span><span class="tx"><b>' + due.length + ' soru tekrar bekliyor</b><small>' + Array.from(byC.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, n]) => esc(c) + " " + n).join(" · ") + '</small></span><span class="btn flame sm">Başla</span></a>'
       : '<a class="trow" href="#/tekrar"><span class="ti">' + icon("rep") + '</span><span class="tx"><b>Bugün tekrar yok</b><small>' + (tracked ? "Listede " + tracked + " soru" : "Testte yanlışların buraya düşer") + "</small></span>" + icon("chev", "chev") + "</a>")
+    + planToday()
     + (cont.length ? '<div class="tsub">Kaldığın yer</div>' + cont.join("") : "")
     + (nx ? '<div class="tsub">Sıradaki</div><a class="trow" href="#/d/' + nx.id + '/1">' + kindBox(nx.k) + '<span class="tx"><b>' + esc(nx.t) + "</b><small>" + esc(nx.c) + " · " + nx.n + " slayt" + (deckQn(nx.id) ? " · " + deckQn(nx.id) + " soru" : "") + "</small></span>" + icon("chev", "chev") + "</a>" : "")
     + "</div>";
@@ -1161,6 +1170,7 @@ function viewHome() {
     + (bms.length ? '<h2 class="sec">İşaretli sayfalar' + (bms.length > 4 ? ' · <a href="#/isaretler" style="color:var(--accent)">tümü (' + bms.length + ")</a>" : "") + '</h2><div class="card list">' + bms.slice(0, 4).map(bmRow).join("") + "</div>" : "")
     + "</div>";
   bindUpd(); bindScoreCard();
+  plBind(main(), () => { const sc = main().scrollTop; viewHome(); main().scrollTop = sc; });
   $$("[data-xp]").forEach(b => b.onclick = () => { const X = EXP[+b.dataset.xp]; if (!X) return; sheet("<h3>" + esc(X.t) + '</h3><div class="xbtns">' + X.h + '</div><div class="row-btns" style="margin-top:10px"><button class="btn ghost" data-close>Kapat</button></div>'); bindOff(); });
   const sx = $("#syhx"); if (sx) sx.onclick = () => { LS.set("ml.syh", 1); $("#synch").remove(); };
   bindOff();
@@ -1207,6 +1217,115 @@ function viewBookmarks() {
   const bms = bmLoad().filter(b => S.byId[b.id]);
   main().innerHTML = bar({ title: "İşaretli sayfalar", back: "#/" }) + '<div class="page narrow">'
     + (bms.length ? '<div class="card list">' + bms.map(bmRow).join("") + "</div>" : '<div class="card empty">Henüz işaretli sayfa yok. Slayt açıkken üstteki işaret düğmesine dokun.</div>') + "</div>";
+}
+
+/* ---------- Plan (2.4, Efe'nin isteği): haftalık çalışma planı ----------
+   Profilde "pl" {nid: {d: gün, id: slayt destesi, at, ok?, del?}}; senkronda kayıt bazında en yeni kazanır.
+   Bitti sayılır: elle işaret (ok), o gün ya da sonra "Okudum" (rd), ya da o gün o desteden en az PL_Q soru. */
+const PL_Q = 5;
+const WDL = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+const wdi = iso => (new Date(iso + "T12:00").getDay() + 6) % 7;
+function plAll() { return Object.entries(PS.get("pl", {})).filter(([k, x]) => x && !x.del && x.d && S.byId[x.id]).map(([k, x]) => Object.assign({ nid: k }, x)); }
+function plDay(d) { return plAll().filter(x => x.d === d).sort((a, b) => (a.at0 || a.at) - (b.at0 || b.at)); }
+function plSet(nid, o) { const X = Object.assign({}, PS.get("pl", {})); X[nid] = o; PS.set("pl", X); }
+// o gün o desteden çözülen soru sayısı (soru geçmişinin konu → deste eşlemesiyle)
+let PLQ = null;
+function plQ(d, id) {
+  if (!PLQ || PLQ.at < Date.now() - 3000) {
+    PLQ = { at: Date.now(), m: new Map() };
+    Object.values(PS.get("qh", {})).forEach(h => {
+      if (!h || !h.c || !h.t) return;
+      const dk = tdeck(h.c, tname(h.c, h.t)); if (!dk) return;
+      (h.hh || []).forEach(([dd]) => { const k = dd + "|" + dk; PLQ.m.set(k, (PLQ.m.get(k) || 0) + 1); });
+    });
+  }
+  return PLQ.m.get(d + "|" + id) || 0;
+}
+function plDone(x) {
+  if (x.ok) return true;
+  const r = PS.get("rd", {})[x.id];
+  if (r && r.ok && r.at && isoDay(new Date(r.at)) >= x.d) return true;
+  return plQ(x.d, x.id) >= PL_Q;
+}
+function plRow(x, opt) {
+  const it = S.byId[x.id], done = plDone(x), nq = plQ(x.d, x.id);
+  const st = done ? (x.ok ? "Bitti" : "Bitti · " + (nq >= PL_Q ? nq + " soru" : "okundu")) : nq ? nq + " soru çözüldü" : it.n + " slayt";
+  return '<div class="plrow' + (done ? " done" : "") + '"><button class="plck" data-plk="' + x.nid + '" aria-label="' + (done ? "Bitmedi say" : "Bitti say") + '">' + (done ? icon("check") : "") + "</button>"
+    + '<a class="tx" href="#/d/' + it.id + '/1"><b>' + esc(it.t) + '</b><small><i class="cdot" style="background:' + ccol(it.c) + '"></i>' + esc(it.c) + " · " + st + "</small></a>"
+    + (opt && opt.del ? '<button class="ibtn sm" data-pld="' + x.nid + '" aria-label="Plandan çıkar">' + icon("close") + "</button>" : "") + "</div>";
+}
+function plBind(root, redraw) {
+  $$("[data-plk]", root).forEach(b => b.onclick = () => {
+    const X = PS.get("pl", {}), x = X[b.dataset.plk]; if (!x) return;
+    const done = plDone(Object.assign({}, x, { ok: 0 }));
+    // otomatik bitmişse elle geri alınamaz; elle işaret yalnız kendi işaretini açıp kapatır
+    if (done && !x.ok) return toast("Okudun ya da " + PL_Q + "+ soru çözdün, bitmiş sayılıyor");
+    plSet(b.dataset.plk, Object.assign({}, x, { ok: x.ok ? 0 : 1, at: Date.now() })); redraw();
+  });
+  $$("[data-pld]", root).forEach(b => b.onclick = () => { plSet(b.dataset.pld, { del: 1, at: Date.now() }); redraw(); toast("Plandan çıkarıldı"); });
+}
+function viewPlan(q) {
+  setNav("plan");
+  const t = today(), ws = q && q.get("w") && /^\d{4}-\d\d-\d\d$/.test(q.get("w")) ? weekStart(q.get("w")) : weekStart(t);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  const all = days.flatMap(plDay), nd = all.filter(plDone).length;
+  const lbl = ws === weekStart(t) ? "Bu hafta" : ws === addDays(weekStart(t), 7) ? "Gelecek hafta" : ws === addDays(weekStart(t), -7) ? "Geçen hafta" : fdate(ws) + " – " + fdate(addDays(ws, 6));
+  main().innerHTML = bar({ title: "Plan", crumb: "Haftalık çalışma planı", back: "#/" }) + '<div class="page narrow">'
+    + '<div class="plweek"><a class="ibtn" href="#/plan?w=' + addDays(ws, -7) + '" aria-label="Önceki hafta">' + icon("back") + '</a><div><b>' + lbl + '</b><small>' + fdate(ws) + " – " + fdate(addDays(ws, 6)) + (all.length ? " · " + nd + "/" + all.length + " bitti" : "") + '</small></div><a class="ibtn" href="#/plan?w=' + addDays(ws, 7) + '" aria-label="Sonraki hafta">' + icon("chev") + "</a></div>"
+    + (all.length ? "" : '<p class="muted small plhint">Her güne çalışacağın konuları ekle. Desteyi "Okudum" diye işaretleyince ya da o gün o konudan en az ' + PL_Q + " soru çözünce kendiliğinden bitti sayılır.</p>")
+    + days.map(d => {
+      const xs = plDay(d), past = d < t;
+      return '<div class="card plday' + (d === t ? " now" : "") + (past ? " past" : "") + '"><div class="plh"><b>' + WDL[wdi(d)] + "</b><span>" + fdate(d) + (d === t ? " · bugün" : "") + "</span>"
+        + '<button class="btn sm" data-pla="' + d + '">' + icon("plus") + "Ekle</button></div>"
+        + xs.map(x => plRow(x, { del: 1 })).join("") + "</div>";
+    }).join("")
+    + (all.length ? "" : (() => { const prev = days.map(d => addDays(d, -7)).flatMap(plDay); return prev.length ? '<button class="btn" id="plcp">' + icon("copy") + "Geçen haftanın planını kopyala (" + prev.length + ")</button>" : ""; })())
+    + "</div>";
+  const redraw = () => { const s = main().scrollTop; viewPlan(q); main().scrollTop = s; };
+  plBind(main(), redraw);
+  $$("[data-pla]").forEach(b => b.onclick = () => planAddSheet(b.dataset.pla, redraw));
+  const cp = $("#plcp"); if (cp) cp.onclick = () => {
+    const X = Object.assign({}, PS.get("pl", {})), now = Date.now(); let i = 0;
+    days.forEach(d => plDay(addDays(d, -7)).forEach(x => { X["p" + (now + i++).toString(36)] = { d, id: x.id, at: now, at0: now + i }; }));
+    PS.set("pl", X); redraw(); toast(i + " konu kopyalandı");
+  };
+}
+function planAddSheet(d, redraw) {
+  const K = S.cat.kurullar.filter(k => S.cat.items.some(i => i.g === k.id && i.k === "slayt"));
+  const gs = K.map(k => k.id).concat(specialGs().filter(g => S.cat.items.some(i => i.g === g && i.k === "slayt")));
+  let g = LS.get("ml.plg", "") ; if (!gs.includes(g)) g = gs.includes(currentKurul().id) ? currentKurul().id : gs[0];
+  let c = LS.get("ml.plc", "");
+  const sel = new Set(plDay(d).map(x => x.id));
+  const bg = sheet('<h3>' + WDL[wdi(d)] + " · " + fdate(d) + '</h3><p class="muted small">Konuları seç</p><div id="plk"></div><div id="plc"></div><div class="card list pllist" id="pll"></div>'
+    + '<div class="row-btns"><button class="btn primary" id="plok">' + icon("check") + 'Ekle</button><button class="btn ghost" data-close>Vazgeç</button></div>');
+  const pick = new Set();
+  const draw = () => {
+    const decks = S.cat.items.filter(i => i.g === g && i.k === "slayt");
+    const cs = Array.from(new Set(decks.map(i => i.c)));
+    if (!cs.includes(c)) c = cs[0];
+    $("#plk", bg).innerHTML = gs.length > 1 ? '<div class="chips">' + gs.map(x => '<button class="chip' + (x === g ? " on" : "") + '" data-g="' + x + '">' + (kurulById(x).no ? "Kurul " + kurulById(x).no : "Ortak") + "</button>").join("") + "</div>" : "";
+    $("#plc", bg).innerHTML = '<div class="chips">' + cs.map(x => '<button class="chip' + (x === c ? " on" : "") + '" data-c="' + esc(x) + '"><i class="cdot" style="background:' + ccol(x) + '"></i>' + esc(x) + "</button>").join("") + "</div>";
+    const ds = decks.filter(i => i.c === c).sort((a, b) => (a.d || "").localeCompare(b.d || ""));
+    $("#pll", bg).innerHTML = ds.map(i => '<label class="crow"><input type="checkbox" data-id="' + i.id + '"' + (pick.has(i.id) || sel.has(i.id) ? " checked" : "") + (sel.has(i.id) ? " disabled" : "") + '><span class="txt"><b>' + esc(i.t) + '</b><small class="muted">' + i.n + " slayt" + (deckQn(i.id) ? " · " + deckQn(i.id) + " soru" : "") + ((PS.get("rd", {})[i.id] || {}).ok ? " · okundu" : "") + (sel.has(i.id) ? " · planda" : "") + "</small></span></label>").join("") || '<div class="crow muted">Bu derste slayt yok</div>';
+    $$("[data-g]", bg).forEach(b => b.onclick = () => { g = b.dataset.g; LS.set("ml.plg", g); draw(); });
+    $$("[data-c]", bg).forEach(b => b.onclick = () => { c = b.dataset.c; LS.set("ml.plc", c); draw(); });
+    $$("[data-id]", bg).forEach(b => b.onchange = () => { b.checked ? pick.add(b.dataset.id) : pick.delete(b.dataset.id); });
+  };
+  draw();
+  $("#plok", bg).onclick = () => {
+    if (!pick.size) return toast("Konu seçmedin");
+    const X = Object.assign({}, PS.get("pl", {})), now = Date.now(); let i = 0;
+    pick.forEach(id => { X["p" + (now + i).toString(36) + i] = { d, id, at: now, at0: now + i }; i++; });
+    PS.set("pl", X); bg.close(); redraw(); toast(i + " konu eklendi");
+  };
+}
+// Ana sayfadaki Bugün kartı: bugünün planı ve dünden kalanlar
+function planToday() {
+  const t = today(), xs = plDay(t), left = plAll().filter(x => x.d < t && x.d >= addDays(t, -6) && !plDone(x));
+  if (!xs.length && !left.length) return "";
+  const nd = xs.filter(plDone).length;
+  return '<div class="tsub">Bugünün planı' + (xs.length ? " · " + nd + "/" + xs.length : "") + '<a class="lnk" href="#/plan">Plan ›</a></div><div class="plbox">' + xs.map(x => plRow(x)).join("")
+    + (left.length ? '<a class="plleft" href="#/plan">' + left.length + " konu önceki günlerden kaldı ›</a>" : "") + "</div>";
 }
 
 /* ---------- views: library ---------- */

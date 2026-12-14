@@ -822,3 +822,26 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 .rvpage .qcard{zoom:var(--fzk,1)}
 .fzx{font:700 14px var(--f-ui,system-ui);width:auto;padding:0 8px}
 .rvpre{background:none;border:0;box-shadow:none}
+/* 2.4: Plan */
+.plweek{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.plweek>div{flex:1;text-align:center}.plweek b{display:block;font-size:17px}.plweek small{color:var(--muted);font-size:13px}
+.plhint{margin:0 2px 12px}
+.plday{padding:0;margin-bottom:10px;overflow:hidden}
+.plday.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.plday.past{opacity:.75}
+.plh{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.plh b{font-size:15px}.plh span{flex:1;color:var(--muted);font-size:13px}
+.plrow{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line)}
+.plrow .tx{flex:1;min-width:0;color:inherit;text-decoration:none}
+.plrow .tx b{display:block;font-weight:600;font-size:14.5px}
+.plrow .tx small{color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:5px}
+.plrow.done .tx b{text-decoration:line-through;color:var(--muted)}
+.plck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line-2);background:none;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff}
+.plrow.done .plck{background:var(--ok,#1f9d55);border-color:var(--ok,#1f9d55)}
+.plck svg{width:15px;height:15px}
+.plbox .plrow{padding-left:14px}
+.plleft{display:block;padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--accent)}
+.tsub .lnk{float:right;font-weight:600;color:var(--accent);text-decoration:none}
+.pllist{max-height:46vh;overflow:auto;margin:8px 0}
+.pllist .crow{cursor:pointer}.pllist .crow small{display:block}
+.pllist input{width:20px;height:20px;flex:none}
