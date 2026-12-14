@@ -439,6 +439,16 @@ PATCHES += [
 ]
 
 
+# 2.5 (14 Ara, Buğra): 6+ öncülde numara "undefined" çıkıyordu; ✕ ile elenen şık işaretlenemez (işaretliyken elenirse işaret kalkar)
+PATCHES += [
+    ("['I','II','III','IV','V'][i]", "['I','II','III','IV','V','VI','VII','VIII','IX','X'][i]"),
+    ('    case "choose": choose(+el.dataset.i); break;',
+     '    case "choose": { const r3 = S.run, i3 = +el.dataset.i; if(r3 && r3.om && r3.om[r3.ids[r3.cur]] && r3.om[r3.ids[r3.cur]][i3] === "x") break; choose(i3); break; }'),
+    ("if(o2[i2] === m2) delete o2[i2]; else o2[i2] = m2; save(); render(); break; }",
+     "if(o2[i2] === m2) delete o2[i2]; else o2[i2] = m2; if(m2 === \"x\" && o2[i2] === \"x\" && r2.ans && r2.ans[id2] === i2 && !revealed(r2, id2)) { delete r2.ans[id2]; } save(); render(); break; }"),
+]
+
+
 def apply_patches(s, strict=True):
     for a, b in PATCHES:
         if b in s:

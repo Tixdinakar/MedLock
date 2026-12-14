@@ -774,3 +774,14 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 @media (min-width:600px){.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kurul.wide{grid-column:1/-1}
 .kurul.past .st{opacity:.8}
+
+/* 2.5: tekrar ekranında şık araçları (motordaki gibi) */
+.rvrow{display:flex;gap:6px;align-items:stretch}
+.rvrow .opt{flex:1;min-width:0}
+.rvt{display:flex;gap:6px;align-items:center}
+.rvt .otool{box-sizing:border-box;cursor:pointer;flex:none;width:42px;height:42px;border:1px solid var(--line-2);border-radius:9px;display:grid;place-items:center;font:700 17px var(--f-ui,system-ui);color:var(--muted);background:var(--surface)}
+.rvt .otool.u.on{background:#f5b301;border-color:#f5b301;color:#3a2a00}
+.rvt .otool.x.on{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.opt.elim{opacity:.5}.opt.elim span:last-child{text-decoration:line-through}
+.opt.ounsure{border-color:#f5b301}
+.rvpre{margin-top:10px}

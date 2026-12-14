@@ -707,6 +707,18 @@ function filterHTML(r){
   if(!r.filter && !u && e === r.ids.length) return '';
   return '<div class="qfilt">' + ch("", "Hepsi · " + r.ids.length) + ch("empty", "Boş · " + e) + ch("uns", "Emin değilim · " + u) + '</div>';
 }
+function unsHTML(r, id){
+  const on = !!(r.uns && r.uns[id]);
+  if(r.finished) return on ? '<span class="unsb on" title="Emin olmadığını işaretlemiştin">?</span>' : '';
+  return '<button type="button" class="unsb' + (on ? ' on' : '') + '" data-act="unsure" aria-pressed="' + on + '" title="Bu sorudan emin değilim">?</button>';
+}
+function filterHTML(r){
+  const u = nUns(r), ch = (f, t) => '<button type="button" class="fchip' + ((r.filter || "") === f && !r.onlyWrong ? ' on' : '') + '" data-act="filt" data-f="' + f + '">' + t + '</button>';
+  if(r.finished) return u ? '<div class="qfilt">' + ch("", "Hepsi") + ch("uns", "Emin olmadıklarım · " + u) + '</div>' : '';
+  const e = nEmpty(r);
+  if(!r.filter && !u && e === r.ids.length) return '';
+  return '<div class="qfilt">' + ch("", "Hepsi · " + r.ids.length) + ch("empty", "Boş · " + e) + ch("uns", "Emin değilim · " + u) + '</div>';
+}
 function quizHTML(){
   const r = S.run, k = r.cur, id = r.ids[k], q = byId[id], a = r.ans[id], rev = revealed(r, id);
   const opts = q.o.map((t, i) => {
@@ -754,7 +766,7 @@ function quizHTML(){
     + '<article class="qcard"><div class="qnum">' + (k + 1) + '</div><div class="qbody">'
     + (q.p ? '<div class="passage">' + q.p + '</div>' : "")
     + '<p class="stem' + (q.l ? ' lead' : '') + '" id="stem" tabindex="-1">' + q.q + '</p>'
-    + (q.l ? '<ol class="roman">' + q.l.map((x, i) => '<li><b>' + ['I','II','III','IV','V'][i] + '.</b><span>' + x + '</span></li>').join('') + '</ol>' : '')
+    + (q.l ? '<ol class="roman">' + q.l.map((x, i) => '<li><b>' + ['I','II','III','IV','V','VI','VII','VIII','IX','X'][i] + '.</b><span>' + x + '</span></li>').join('') + '</ol>' : '')
     + (q.q2 ? '<p class="stem">' + q.q2 + '</p>' : '')
     + '<ol class="opts">' + opts + '</ol>' + fb + '</div></article>'
     + scrHTML(id) + nav + confirm
@@ -863,8 +875,8 @@ document.addEventListener("click", e => {
     case "resume": S.view = "quiz"; save(); render(true); break;
     case "to-result": if(r && r.finished){ S.view = "result"; save(); render(true); } break;
     case "home": S.view = "start"; save(); render(true); break;
-    case "choose": choose(+el.dataset.i); break;
-    case "otool": { const r2 = S.run; if(!r2 || r2.finished) break; const id2 = r2.ids[r2.cur], i2 = +el.dataset.i, m2 = el.dataset.m; r2.om = r2.om || {}; const o2 = r2.om[id2] = r2.om[id2] || {}; if(o2[i2] === m2) delete o2[i2]; else o2[i2] = m2; save(); render(); break; }
+    case "choose": { const r3 = S.run, i3 = +el.dataset.i; if(r3 && r3.om && r3.om[r3.ids[r3.cur]] && r3.om[r3.ids[r3.cur]][i3] === "x") break; choose(i3); break; }
+    case "otool": { const r2 = S.run; if(!r2 || r2.finished) break; const id2 = r2.ids[r2.cur], i2 = +el.dataset.i, m2 = el.dataset.m; r2.om = r2.om || {}; const o2 = r2.om[id2] = r2.om[id2] || {}; if(o2[i2] === m2) delete o2[i2]; else o2[i2] = m2; if(m2 === "x" && o2[i2] === "x" && r2.ans && r2.ans[id2] === i2 && !revealed(r2, id2)) { delete r2.ans[id2]; } save(); render(); break; }
     case "prev": go(-1); break;
     case "next": go(1); break;
     case "pause": { const r = S.run; if(!r || r.finished) break; r.paused = true; save(); try{ window.ML && ML.pause && ML.pause(true); }catch(e){} pauseShow(); break; }
