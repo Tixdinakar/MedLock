@@ -4,8 +4,11 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.4.1";
+const VERSION = "2.4.2";
 const CHANGES = [
+  { v: "2.4.2", d: "2026-12-16", l: [
+    "Tam ekranda sağ üst köşede, çıkış düğmesinin yanında yakınlaştırma düğmesi var"
+  ] },
   { v: "2.4.1", d: "2026-12-16", l: [
     "Slaytta büyüteç artık sürgü açıyor: yakınlaştırmayı 1× ile 3× arasında istediğin kadar ayarlayabilirsin (eskiden tek dokunuşta 1,6× oluyordu)",
     "Sayfaya çift dokununca son seçtiğin yakınlaştırmaya geçer, bir daha çift dokununca normale döner"
@@ -215,7 +218,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "437fe52b95";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "3d71b132ec";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1857,7 +1860,7 @@ function viewDoc(id, page, q) {
     $$("[data-zd]", pn).forEach(b => b.onclick = () => zoomTo((S.zoom || 1) + +b.dataset.zd, true));
     $("#zm1", pn).onclick = () => zoomTo(1, true);
     zoomTo(S.zoom || 1, true);
-    const off = e => { if (!document.body.contains(pn)) return document.removeEventListener("pointerdown", off, true); if (!pn.contains(e.target) && !e.target.closest("#zmb")) { pn.remove(); document.removeEventListener("pointerdown", off, true); } };
+    const off = e => { if (!document.body.contains(pn)) return document.removeEventListener("pointerdown", off, true); if (!pn.contains(e.target) && !e.target.closest("#zmb, .fsz")) { pn.remove(); document.removeEventListener("pointerdown", off, true); } };
     setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
   };
   $("#zmb").onclick = zmPanel;
@@ -1939,9 +1942,16 @@ function fsEnter() {
   x.type = "button"; x.className = "fsx"; x.title = "Tam ekrandan çık"; x.setAttribute("aria-label", "Tam ekrandan çık"); x.innerHTML = icon("unfull");
   x.onclick = () => fsExit(false);
   document.body.appendChild(x);
+  // 2.4.2: slayt/notta tam ekranda da yakınlaştırma sürgüsü (Buğra: köşeye düğme)
+  let z = null;
+  if ($("#zmb")) {
+    z = document.createElement("button"); z.type = "button"; z.className = "fsx fsz"; z.title = "Yakınlaştır"; z.setAttribute("aria-label", "Yakınlaştır"); z.innerHTML = icon("zoom");
+    z.onclick = () => { const b = $("#zmb"); if (b) b.click(); };
+    document.body.appendChild(z);
+  }
   fsFrame(true);
   fsReq();
-  FS = { x, tok: null, h0: curHash(), h: null };
+  FS = { x, z, tok: null, h0: curHash(), h: null };
   FS.tok = ovOpen(() => fsExit(true));
 }
 function fsExit(fromPop) {
@@ -1952,7 +1962,7 @@ function fsExit(fromPop) {
   const keep = fsAnchor();
   const sh = $("#shell"); if (sh) sh.classList.remove("fs");
   keep();
-  f.x.remove(); fsFrame(false);
+  f.x.remove(); if (f.z) f.z.remove(); { const zp = document.getElementById("zmp"); if (zp) zp.remove(); } fsFrame(false);
   if (document.fullscreenElement) { try { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   if (!fromPop) ovDone(f.tok); else { const i = OV.indexOf(f.tok); if (i >= 0) OV.splice(i, 1); }
 }

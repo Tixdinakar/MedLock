@@ -851,3 +851,5 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 .zmp b{min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
 .zmp .ibtn.sm{font-size:20px;font-weight:700}
 .shell.fs ~ .zmp,.zmp.fs{top:12px}
+.fsz{right:calc(58px + env(safe-area-inset-right, 0px))}
+body:has(.shell.fs) .zmp{top:calc(58px + var(--sat, 0px))}
