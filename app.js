@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.4";
+const VERSION = "2.4.1";
 const CHANGES = [
+  { v: "2.4.1", d: "2026-12-16", l: [
+    "Slaytta büyüteç artık sürgü açıyor: yakınlaştırmayı 1× ile 3× arasında istediğin kadar ayarlayabilirsin (eskiden tek dokunuşta 1,6× oluyordu)",
+    "Sayfaya çift dokununca son seçtiğin yakınlaştırmaya geçer, bir daha çift dokununca normale döner"
+  ] },
   { v: "2.4", d: "2026-12-15", l: [
     "Plan: haftanın günlerine çalışacağın konuları ekle (Diğer › Plan). Bugünün planı ana sayfadaki Bugün kartında görünür",
     "Desteyi \"Okudum\" diye işaretleyince ya da o gün o konudan en az 5 soru çözünce plandaki konu kendiliğinden bitmiş sayılır; istersen elle de işaretlersin",
@@ -211,7 +215,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "ea0984fb2d";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "437fe52b95";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -944,6 +948,7 @@ function parseHash() {
 }
 function cleanup() { S.cleanup.splice(0).forEach(f => { try { f(); } catch (e) {} }); }
 async function route() {
+  { const zp = document.getElementById("zmp"); if (zp) zp.remove(); }
   if (!S.cat) return;
   cleanup();
   const { parts, q } = parseHash();
@@ -1833,13 +1838,30 @@ function viewDoc(id, page, q) {
     if (!terms.length) return toast((it.k === "slayt" ? "Bu slaytta" : "Bu sayfada") + " Latince terim bulunamadı");
     latSheet((it.k === "slayt" ? "Slayt " : "Sayfa ") + pg + " · Latince terimler", terms.map(t => latDecodeHTML(D, t)).join(""));
   };
-  // Yakınlaştırma: 1× → 1,6× → 2,2× (A4 sayfalar telefonda okunsun diye); sayfaya çift dokunmak da aynı işi yapar
-  const ZL = [1, 1.6, 2.2];
-  const zoomTo = z => { const d = $("#doc"), p = V.page; S.zoom = z; d.style.setProperty("--z", z); d.classList.toggle("zoomed", z > 1); V.goto(p); toast(z > 1 ? "Yakınlaştırma " + String(z).replace(".", ",") + "×" : "Normal boyut"); };
-  const zoomNext = () => zoomTo(ZL[(ZL.indexOf(S.zoom || 1) + 1) % ZL.length]);
+  // Yakınlaştırma (2.4.1, Efe: 1,6× fazla büyük): büyüteç sürgü açar, 1×–3× arası serbest; çift dokunma 1× ile son değer arasında gider
+  const zoomTo = (z, quiet) => {
+    z = Math.round(Math.min(3, Math.max(1, z)) * 100) / 100;
+    const d = $("#doc"); if (!d) return; const keep = fsAnchor();
+    S.zoom = z; d.style.setProperty("--z", z); d.classList.toggle("zoomed", z > 1); keep();
+    if (z > 1) LS.set("ml.zl", z);
+    const v = $("#zmv"), r = $("#zmr"); if (v) v.textContent = String(z.toFixed(2)).replace(/0$/, "").replace(".", ",") + "×"; if (r && +r.value !== z) r.value = z;
+    if (!quiet) toast(z > 1 ? "Yakınlaştırma " + String(z).replace(".", ",") + "×" : "Normal boyut");
+  };
   S.zoom = 1;
-  $("#zmb").onclick = zoomNext;
-  $("#doc").addEventListener("dblclick", e => { if (e.target.closest(".pg")) zoomNext(); });
+  const zmPanel = () => {
+    let pn = $("#zmp"); if (pn) { pn.remove(); return; }
+    pn = document.createElement("div"); pn.id = "zmp"; pn.className = "zmp";
+    pn.innerHTML = '<button class="ibtn sm" data-zd="-0.1" aria-label="Küçült">−</button><input type="range" id="zmr" min="1" max="3" step="0.05" value="' + (S.zoom || 1) + '" aria-label="Yakınlaştırma"><button class="ibtn sm" data-zd="0.1" aria-label="Büyüt">+</button><b id="zmv"></b><button class="btn sm ghost" id="zm1">1×</button>';
+    document.body.appendChild(pn);
+    $("#zmr", pn).oninput = e => zoomTo(+e.target.value, true);
+    $$("[data-zd]", pn).forEach(b => b.onclick = () => zoomTo((S.zoom || 1) + +b.dataset.zd, true));
+    $("#zm1", pn).onclick = () => zoomTo(1, true);
+    zoomTo(S.zoom || 1, true);
+    const off = e => { if (!document.body.contains(pn)) return document.removeEventListener("pointerdown", off, true); if (!pn.contains(e.target) && !e.target.closest("#zmb")) { pn.remove(); document.removeEventListener("pointerdown", off, true); } };
+    setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
+  };
+  $("#zmb").onclick = zmPanel;
+  $("#doc").addEventListener("dblclick", e => { if (e.target.closest(".pg")) zoomTo((S.zoom || 1) > 1 ? 1 : +LS.get("ml.zl", 1.3) || 1.3); });
   $("#rotb").onclick = () => {
     const rk = it.x + "/" + V.page, R = Object.assign({}, PS.get("rot", {}));
     R[rk] = { a: (((R[rk] || {}).a || 0) + 90) % 360, at: Date.now() };
