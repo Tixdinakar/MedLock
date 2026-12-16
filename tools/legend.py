@@ -247,6 +247,11 @@ LATEX_IN = {
 }
 
 VARS = {
+ "biyopotansiyellerin-kaydi-notu": [("ΔE", "dokuda ölçülmek istenen potansiyel"), ("Rd", "dokunun direnci"), ("Re₁ · Re₂", "elektrotların direnci"),
+  ("Ee₁ · Ee₂", "elektrot potansiyelleri (elektrot pili)"), ("Ra", "amplifikatörün iç (giriş) direnci"), ("I", "devreden geçen akım"),
+  ("Vg · Vç", "amplifikatörün giriş · çıkış sinyali"), ("G", "amplifikatörün kazancı (Vç/Vg)"), ("VA · VB", "amplifikatörün + ve − ucundaki giriş sinyali"),
+  ("VG", "gürültü sinyali"), ("V0", "amplifikatörün çıkış sinyali"), ("fK", "filtrenin kesim frekansı (fK = 1/(2πτ))"), ("τ", "filtrenin zaman sabiti"),
+  ("Δt", "örneklem aralığı (komşu iki nokta arasındaki süre)"), ("fmax", "sinyaldeki en yüksek frekans"), ("n", "A/D çeviricinin bit sayısı (2ⁿ seviye)")],
  "akiskanlar-formul-ozeti": [("ρ", "yoğunluk (kg/m³)"), ("m · V", "kütle · hacim"), ("W", "ağırlık"), ("g", "yerçekimi ivmesi"),
   ("P", "basınç (Pa = N/m²); Laplace'ta küresel yapının iç basıncı"), ("P₀", "dış hava (atmosfer) basıncı"), ("h", "derinlik / yükseklik"),
   ("F · A", "kuvvet · alan"), ("Q", "debi (birim zamanda geçen hacim)"), ("v", "akış hızı"), ("r", "yarıçap"), ("ΔP", "iki uç arasındaki basınç farkı"),
@@ -307,6 +312,19 @@ VARS = {
 }
 
 EXTRA_ABB = {
+ "biyopotansiyellerin-kaydi-notu": [("EEG · EKG · EMG · ERG", "elektroensefalografi · elektrokardiyografi · elektromiyografi · elektroretinografi"),
+  ("MMG", "mekanomiyografi"), ("A/D", "analog-dijital (çevirici)"), ("dB", "desibel"), ("Hz", "hertz (saniyedeki periyot sayısı)"),
+  ("mV · µV", "milivolt · mikrovolt"), ("MΩ · kΩ", "megaohm · kiloohm")],
+ "lipidlerin-yapi-ve-islevleri-notu": [("TAG", "triaçilgliserol"), ("YA", "yağ asidi"), ("FFA", "serbest yağ asidi (free fatty acid)"),
+  ("PUFA", "çoklu doymamış yağ asidi"), ("AA", "araşidonik asit"), ("EPA · DHA", "eikozapentaenoik asit · dokozahekzaenoik asit"),
+  ("COX · COX-1 · COX-2", "siklooksijenaz ve izoenzimleri"), ("LOX", "lipooksijenaz"), ("NSAİİ", "nonsteroid antiinflamatuvar ilaç"),
+  ("PG · PGG₂ · PGH₂ · PGE · PGF · PGD · PGI₂", "prostaglandinler (PGI₂ = prostasiklin)"), ("TX · TXA₂", "tromboksan · tromboksan A₂"),
+  ("LT · LTA₄ · LTB₄ · LTC₄ · LTD₄ · LTE₄", "lökotrienler"), ("SRS-A", "anafilaksinin yavaş etkili maddesi (LTC₄, LTD₄, LTE₄)"),
+  ("PAPS", "fosfoadenozin fosfosülfat (sülfat vericisi)"), ("UDP · CMP", "üridin difosfat · sitidin monofosfat (şeker taşıyıcı nükleotitler)"),
+  ("NANA", "N-asetilnöraminik asit (sialik asit)"), ("SAM", "S-adenozilmetiyonin"), ("DHEA", "dehidroepiandrosteron"),
+  ("ACTH · CRH", "adrenokortikotropik hormon · kortikotropin salgılatıcı hormon"), ("LH · FSH", "lüteinleştirici hormon · folikül uyarıcı hormon"),
+  ("SHBG", "seks hormonu bağlayıcı globulin"), ("C1 · C2 …", "yağ asidi zincirinde karbon numarası (karboksil karbonu C1)"),
+  ("α · β · ω", "C2 · C3 · metil ucundaki son karbon"), ("Δ⁹", "9. ve 10. karbonlar arasında çift bağ"), ("KOH · NaOH", "potasyum · sodyum hidroksit (sabunlaşma)")],
  "olcme-ve-olcme-hatalari-konu-anlatimi": [("a.r.", "anlamlı rakam"), ("SI", "Système International (uluslararası birim sistemi, 1960)"),
   ("m · kg · s", "metre · kilogram · saniye (SI temel birimleri)"), ("G · M · k", "giga 10⁹ · mega 10⁶ · kilo 10³"),
   ("c · m · µ · n", "santi 10⁻² · mili 10⁻³ · mikro 10⁻⁶ · nano 10⁻⁹"), ("cm · mm", "santimetre · milimetre"), ("°C", "santigrat derece"),
