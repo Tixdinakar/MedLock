@@ -224,6 +224,7 @@ Eski merkez sayfa (claude.ai artifact) bir prototipti ve artık güncellenmiyor.
 - Sayım: her cevap bir kez (`days`): motorda sayılan soru id'leri `run.mlc`'de; tekrarda aynı oturumda yeniden sorulan sayılmaz. Konu hakimiyeti ve "ilk denemede doğru" yalnız o günün ilk cevabından (`qhRecord`). Seri: en az 1 soru ya da 15 dk çalışma (Saat ya da kendiliğinden sayılan); Pazartesi–Pazar haftasında 1 gün ara serbest (`STREAK_TXT`).
 - Senkron: `syncNow` sürerken yeniden çağrılırsa aynı sözü (`SY.p`) döndürür; GitHub istekleri `fetchT` ile 20 sn'de keser. (Eskiden meşgulken hemen dönüyordu ve Düello'nun "senkron bekleniyor" yeniden çizimi sonsuz döngüye girip uygulamayı donduruyordu.) Düello ilk açılışta yalnız bir kez kendiliğinden eşitler (`SY.dt`).
 - Denetim betiği api.github.com isteklerini engeller; gerçek senkron verisine dokunmaz.
+- Ana ekran widget'ı (2.5, 18 Ara, Buğra onayladı): her senkronda aynı gist'e şifresiz `w-<profil>.json` yazılır ({v, d, s: seri, a: bugün sayıldı mı, q, m: bugünkü soru/dakika, h: son 28 gün 0/1}); içinde yalnız bu sayılar olur, başka alan ekleme. Ayarlar › Profil › "Adresi kopyala" (`wUrl`). Buğra'nın Android widget'ı (Claude artifact "MedLock Takvim") bu adresi okur; alanları değiştirirsen widget'ı da güncelle.
 
 ## Boyut
 GitHub Pages sitesi 1 GB'ı geçmemeli. Yatay slaytlar 1100 px WebP q52 (~40 KB/sayfa); dikey A4 sayfalar (not, özet, çıkmış) küçük yazı yüzünden 1800 px q62 (~60–250 KB/sayfa). Ne kadar yer kaldığını izle (`du -sh d`).
