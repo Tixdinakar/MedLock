@@ -17,7 +17,7 @@ def main():
     V = M.Vault(); items = V.cat["items"]
     by_c = collections.defaultdict(list)
     for t in items:
-        if t.get("k") != "test" or t.get("g") == "ortak": continue
+        if t.get("k") != "test" or t.get("g") == "ortak" or t.get("nb"): continue
         b = V.get_json(f"d/{t['x']}")
         for q in b.get("data", []):
             o = q.get("o") or []; ans = o[q["a"]] if isinstance(q.get("a"), int) and q["a"] < len(o) else ""

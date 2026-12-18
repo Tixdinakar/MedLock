@@ -4,8 +4,11 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5";
+const VERSION = "2.5.1";
 const CHANGES = [
+  { v: "2.5.1", d: "2026-12-18", l: [
+    "Hazır denemeler (ör. Biyofizik vurgu denemesi) soru bankasında ve karmada ikinci kez çıkmıyor"
+  ] },
   { v: "2.5", d: "2026-12-18", l: [
     "Telefonun ana ekranı için Claude widget’ı: serin ve bugün çalışıp çalışmadığın kendiliğinden görünür",
     "Ayarlar › Profil’de “Adresi kopyala”: widget’ın okuyacağı adres (içinde yalnız seri ve bugünkü soru/dakika sayısı var)"
@@ -222,7 +225,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "dc3358b872";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "3ad83afa04";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -553,7 +556,7 @@ function tname(c, t) {
   if (TNc !== S.cat) {
     TNc = S.cat; TN = new Map(); TA = new Map(); const cnt = new Map();
     Object.entries(S.cat.ta || {}).forEach(([cc, m]) => Object.entries(m || {}).forEach(([o, n]) => TA.set(cc + "|" + tnorm(o), n)));
-    S.cat.items.forEach(it => { if (it.k === "test") (it.tp || []).forEach(([x0, n]) => { const x = TA.get(it.c + "|" + tnorm(x0)) || x0, k = it.c + "|" + tnorm(x), m = cnt.get(k) || new Map(); m.set(x, (m.get(x) || 0) + n); cnt.set(k, m); }); });
+    S.cat.items.forEach(it => { if (it.k === "test" && !it.nb) (it.tp || []).forEach(([x0, n]) => { const x = TA.get(it.c + "|" + tnorm(x0)) || x0, k = it.c + "|" + tnorm(x), m = cnt.get(k) || new Map(); m.set(x, (m.get(x) || 0) + n); cnt.set(k, m); }); });
     cnt.forEach((m, k) => TN.set(k, Array.from(m.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"))[0][0]));
   }
   const a = TA.get(c + "|" + tnorm(t)) || t;
@@ -1131,7 +1134,7 @@ function nextUnread(k) {
 function kurulPrep(g) {
   const rd = PS.get("rd", {}), qh = PS.get("qh", {});
   const decks = S.cat.items.filter(i => i.g === g && i.k === "slayt"), read = decks.filter(d => rd[d.id] && rd[d.id].ok).length;
-  const tests = S.cat.items.filter(i => i.g === g && i.k === "test" && !i.cx), nQ = tests.reduce((a, t) => a + (t.n || 0), 0), ids = new Set(tests.map(t => t.id));
+  const tests = S.cat.items.filter(i => i.g === g && i.k === "test" && !i.cx && !i.nb), nQ = tests.reduce((a, t) => a + (t.n || 0), 0), ids = new Set(tests.map(t => t.id));
   let solved = 0; Object.keys(qh).forEach(key => { if (ids.has(key.split("|")[0])) solved++; });
   return { decks: decks.length, read, nQ, solved };
 }
@@ -1357,7 +1360,7 @@ function viewLib(q) {
   const card = (k, cls) => {
     const its = S.cat.items.filter(i => i.g === k.id);
     // 1.12: kartta yalnız konu (slayt destesi) ve soru sayısı
-    const nd = its.filter(i => i.k === "slayt").length, nq = its.filter(i => i.k === "test" && !i.cx).reduce((a, x) => a + (x.n || 0), 0);
+    const nd = its.filter(i => i.k === "slayt").length, nq = its.filter(i => i.k === "test" && !i.cx && !i.nb).reduce((a, x) => a + (x.n || 0), 0);
     const cnt = its.length ? [nd ? nd + " konu" : its.length + " dosya", nq ? nq + " soru" : ""].filter(Boolean).join(" · ") : "";
     const now = k.start && t >= k.start && t <= k.end;
     return '<a class="card kurul ' + (cls || "") + '" href="#/lib/' + k.id + '">' + (k.no ? '<span class="no">KURUL ' + k.no + "</span>" : '<span class="no">' + esc(donemById(k.dn).name.toLocaleUpperCase("tr")) + "</span>")
@@ -1396,7 +1399,7 @@ function viewKurul(g) {
     + (cs.length ? '<div class="card list crs">' + cs.map(o => {
       // 1.11: ders satırı = konu (slayt destesi) ve soru sayısı, okunan destelere göre çubuk
       const rd = PS.get("rd", {}), dk = o.items.filter(i => i.k === "slayt"), rdn = dk.filter(d => rd[d.id] && rd[d.id].ok).length;
-      const nq = o.items.filter(i => i.k === "test" && !i.cx).reduce((a, t) => a + (t.n || 0), 0);
+      const nq = o.items.filter(i => i.k === "test" && !i.cx && !i.nb).reduce((a, t) => a + (t.n || 0), 0);
       const cnt = (dk.length ? "<span><b>" + dk.length + "</b> konu</span>" : "<span><b>" + o.items.length + "</b> dosya</span>") + (nq ? "<span><b>" + nq + "</b> soru</span>" : "") + (rdn ? "<span>" + rdn + "/" + dk.length + " okundu</span>" : "");
       return '<a class="course" href="#/lib/' + g + "/" + slug(o.c) + '"><span class="bar-c" style="background:' + ccol(o.c) + '"></span><span class="txt"><b>' + esc(o.c) + '</b><span class="cnt">' + cnt + "</span>"
         + (rdn ? '<span class="pbar"><i class="' + (rdn === dk.length ? "ok" : "") + '" style="width:' + Math.round(100 * rdn / dk.length) + '%"></i></span>' : "") + "</span>" + icon("chev", "chev") + "</a>";
@@ -2836,7 +2839,7 @@ function topicGroups(c, items, key) {
 }
 function topicTotals(gs) {
   const T = new Map();
-  S.cat.items.filter(i => i.k === "test" && (!gs || gs.has(i.g))).forEach(it => {
+  S.cat.items.filter(i => i.k === "test" && !i.nb && (!gs || gs.has(i.g))).forEach(it => {
     if (!T.has(it.c)) T.set(it.c, new Map());
     const m = T.get(it.c);
     (it.tp || []).forEach(([t, n]) => { const x = tname(it.c, t); m.set(x, (m.get(x) || 0) + n); });
@@ -2979,7 +2982,7 @@ function sibTake(L, n) {
   return n ? out : out.concat(rest);
 }
 async function buildProva(gids, isFinal) {
-  const tests = S.cat.items.filter(i => i.k === "test" && gids.includes(i.g));
+  const tests = S.cat.items.filter(i => i.k === "test" && !i.nb && gids.includes(i.g));
   await Promise.all(tests.map(it => loadTest(it).catch(() => null)));
   const qh = PS.get("qh", {}), pool = new Map(), w = new Map();
   tests.forEach(it => (S.tests[it.id] ? S.tests[it.id].data : []).forEach(q => { if (!pool.has(it.c)) pool.set(it.c, []); pool.get(it.c).push([it.id, q.id]); }));
@@ -3000,12 +3003,12 @@ async function buildProva(gids, isFinal) {
 }
 // Bir destenin soruları (testlerdeki "Slayta git" bağlantılarından): deste sonu testi ve okumadan önce ön test
 async function deckQs(deckId) {
-  const tests = S.cat.items.filter(t => t.k === "test" && (t.dk || []).some(d => d[0] === deckId));
+  const tests = S.cat.items.filter(t => t.k === "test" && !t.nb && (t.dk || []).some(d => d[0] === deckId));
   const out = [];
   for (const t of tests) { const b = await loadTest(t).catch(() => null); if (b) Object.entries(b.refs || {}).forEach(([qid, r]) => { if (r[0] === deckId) out.push([t.id, qid]); }); }
   return out;
 }
-const deckQn = deckId => S.cat.items.filter(t => t.k === "test").reduce((a, t) => a + ((t.dk || []).find(d => d[0] === deckId) || [0, 0])[1], 0);
+const deckQn = deckId => S.cat.items.filter(t => t.k === "test" && !t.nb).reduce((a, t) => a + ((t.dk || []).find(d => d[0] === deckId) || [0, 0])[1], 0);
 async function startDeckQuiz(deckId, n, pre) {
   const d = S.byId[deckId], qh = PS.get("qh", {});
   let L = shuffled(await deckQs(deckId));
@@ -3018,7 +3021,7 @@ async function startDeckQuiz(deckId, n, pre) {
 // Soru bankası (1.6): bir dersin bütün testlerindeki sorular konu (slayt destesi) konu tek havuzda
 async function bankPool(g, c) {
   // başka kuruldaki testler (ör. geçen kurulun çıkmışı) yalnız bu kurulun destelerine bağlı sorularıyla girer
-  const tests = S.cat.items.filter(t => t.k === "test" && t.c === c && (t.g === g || (t.dk || []).some(d => S.byId[d[0]] && S.byId[d[0]].g === g)));
+  const tests = S.cat.items.filter(t => t.k === "test" && !t.nb && t.c === c && (t.g === g || (t.dk || []).some(d => S.byId[d[0]] && S.byId[d[0]].g === g)));
   const by = new Map();
   for (const t of tests) {
     const b = await loadTest(t).catch(() => null); if (!b) continue;
@@ -3070,7 +3073,7 @@ function bankSheet(title, L, ctx) {
 }
 async function viewMix(q) {
   setNav("karma");
-  const tests = S.cat.items.filter(i => i.k === "test");
+  const tests = S.cat.items.filter(i => i.k === "test" && !i.nb);
   const fin = q.get("final") === "1", F = finalInfo();
   const st = { k: q.get("g") || (fin ? "all" : kurulDefault()), c: new Set(), t: new Set(), n: 20, f: "all", mode: "study", min: 0 };
   const inK = it => st.k === "all" || it.g === st.k;
