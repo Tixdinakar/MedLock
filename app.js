@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.4.2";
+const VERSION = "2.5";
 const CHANGES = [
+  { v: "2.5", d: "2026-12-18", l: [
+    "Telefonun ana ekranı için Claude widget’ı: serin ve bugün çalışıp çalışmadığın kendiliğinden görünür",
+    "Ayarlar › Profil’de “Adresi kopyala”: widget’ın okuyacağı adres (içinde yalnız seri ve bugünkü soru/dakika sayısı var)"
+  ] },
   { v: "2.4.2", d: "2026-12-16", l: [
     "Tam ekranda sağ üst köşede, çıkış düğmesinin yanında yakınlaştırma düğmesi var"
   ] },
@@ -218,7 +222,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "3d71b132ec";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "dc3358b872";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -588,6 +592,14 @@ function streakOf(act) {
   return n;
 }
 const myStreak = () => streakOf(d => dayActive(P, d));
+// Ana ekran widget'ı (2.5): senkron gist'ine şifresiz, yalnız birkaç sayı: seri, bugün çalışıldı mı, bugünkü soru ve dakika, son 28 gün
+const WSTF = id => "w-" + id + ".json";
+function wStatus() {
+  const t = today(), h = [];
+  for (let i = 27; i >= 0; i--) h.push(dayActive(P, addDays(t, -i)) ? 1 : 0);
+  return { v: 1, d: t, s: myStreak(), a: h[27], q: dayN(P.days || {}, t), m: Math.round(tmTot(P, t) / 60), h };
+}
+const wUrl = () => { const o = LS.get("ml.gowner", ""), g = LS.get("ml.gist", ""); return o && g && P ? "https://gist.githubusercontent.com/" + o + "/" + g + "/raw/" + encodeURIComponent(WSTF(P.id)) : ""; };
 function bmRow(b) {
   const it = S.byId[b.id];
   return '<a class="it" href="#/d/' + it.id + "/" + b.p + "?h=" + b.p + '">' + kindBox(it.k) + '<div class="txt"><div class="t">' + esc(it.t) + '</div><div class="m"><span><i class="cdot" style="background:' + ccol(it.c) + '"></i>' + esc(it.c) + "</span><span>" + (it.k === "slayt" ? "Slayt " : "Sayfa ") + b.p + "</span></div></div>" + icon("chev", "chev") + "</a>";
@@ -702,6 +714,7 @@ async function findGist() {
 }
 async function remoteAll() {
   const g = await gh("GET", "/gists/" + (await findGist()));
+  if (g.owner && g.owner.login) LS.set("ml.gowner", g.owner.login);
   const out = {};
   for (const [name, f] of Object.entries(g.files || {})) {
     const m = name.match(/^p-(.+)\.txt$/); if (!m) continue;
@@ -736,9 +749,10 @@ async function syncRun(opts) {
     const merged = mergeP(P, remote);
     changedLocal = JSON.stringify(merged) !== before;
     P = merged; saveProfile();
-    if (!remote || JSON.stringify(remote) !== JSON.stringify(merged)) {
-      await gh("PATCH", "/gists/" + (await findGist()), { files: { ["p-" + P.id + ".txt"]: { content: await encJSON(P) } } });
-    }
+    const files = {}, ws = JSON.stringify(wStatus()), wk = "ml.wst." + P.id;
+    if (!remote || JSON.stringify(remote) !== JSON.stringify(merged)) files["p-" + P.id + ".txt"] = { content: await encJSON(P) };
+    if (LS.get(wk, "") !== ws) files[WSTF(P.id)] = { content: ws };
+    if (Object.keys(files).length) { await gh("PATCH", "/gists/" + (await findGist()), { files }); LS.set(wk, ws); }
     SY.last = Date.now(); SY.err = "";
   } catch (e) { SY.err = netMsg(String(e.message || e)); }
   SY.busy = false;
@@ -3952,6 +3966,7 @@ async function viewSettings() {
   main().innerHTML = bar({ title: "Ayarlar" }) + '<div class="page narrow">'
     + '<h2 class="sec">Profil</h2><div class="card set"><div class="row"><span class="av">' + esc((P.name || "?").slice(0, 1).toLocaleUpperCase("tr")) + '</span><div class="txt"><b>' + esc(P.name) + "</b><span>" + esc(syncTxt) + "</span></div>"
     + (syncOn() ? '<button class="btn" id="syn">Eşitle</button>' : "") + '<button class="btn" id="psw">Değiştir</button></div>'
+    + (syncOn() && wUrl() ? '<div class="row"><div class="txt"><b>Ana ekran widget’ı</b><span>Widget serini ve bugünkü çalışmanı bu adresten okur. Adreste şifresiz yalnız birkaç sayı durur (seri, bugünkü soru ve dakika); not, soru ya da şifre yok.</span></div><button class="btn" id="wcp">Adresi kopyala</button></div>' : "")
     + (syncOn() ? '<div class="row"><div class="txt"><b>Senkron anahtarı</b><span>Bu cihazda kayıtlı. Kaldırırsan ilerleme yalnız bu cihazda kalır.</span></div><button class="btn danger" id="stdel">Kaldır</button></div>'
       : '<form class="row" id="stf"><div class="txt"><b>Cihazlar arası senkron</b><span>GitHub anahtarını (yalnız “gist” yetkili) bu cihazda bir kez gir; aynı profil adıyla her cihazda aynı ilerleme.</span>'
         + '<input id="stin" type="password" autocomplete="off" placeholder="ghp_…" class="stin"></div><button class="btn primary">Kaydet</button></form>')
@@ -4016,6 +4031,7 @@ async function viewSettings() {
     drawI();
   }
   const sd = $("#stdel"); if (sd) sd.onclick = () => { LS.del("ml.st"); LS.del("ml.gist"); SY.gist = null; viewSettings(); toast("Senkron bu cihazda kapatıldı"); };
+  const wc = $("#wcp"); if (wc) wc.onclick = async () => { const u = wUrl(); try { await navigator.clipboard.writeText(u); toast("Kopyalandı · Claude’a yapıştırabilirsin"); } catch (e) { const bg = sheet('<h3>Widget adresi</h3><textarea class="rnote" rows="4" readonly>' + esc(u) + '</textarea><div class="row-btns" style="margin-top:10px"><button class="btn" data-close>Kapat</button></div>'); const ta = $("textarea", bg); ta.focus(); ta.select(); } };
   const sb = $("#syn"); if (sb) sb.onclick = async () => { sb.disabled = true; sb.textContent = "…"; await syncNow({ quiet: true }); viewSettings(); toast(SY.err ? "Eşitlenemedi: " + SY.err : "Eşitlendi"); };
   $("#bk").onclick = () => {
     saveProfile();
