@@ -312,6 +312,16 @@ VARS = {
 }
 
 EXTRA_ABB = {
+ "nukleotitlerin-yapi-ve-islevleri-notu": [("cAMP · cGMP", "siklik AMP · siklik GMP (ikinci haberciler)"), ("5-FU", "fluorourasil (pirimidin analoğu ilaç)"),
+  ("R · C", "protein kinazın düzenleyici · katalitik alt birimi"), ("T2T", "Telomere-to-Telomere konsorsiyumu"),
+  ("N-1 · N-9", "pirimidinin 1. · pürinin 9. azotu (şekerin bağlandığı yer)"), ("1′ · 2′ · 3′", "şeker (pentoz) karbonlarının numarası (üssü işaret)"),
+  ("A · G · C · T · U", "adenin · guanin · sitozin · timin · urasil"), ("XX · XY", "kadın · erkek cinsiyet kromozomları"), ("P", "fosfat grubu")],
+ "dna-izolasyonu-agaroz-jel-elektroforezi-notu": [("SDS", "sodyum dodesil sülfat (lipitleri çözen deterjan)"), ("EDTA", "etilendiamintetraasetik asit (Mg²⁺ şelatlayıcı)"),
+  ("DNaz · RNaz", "DNA'yı · RNA'yı parçalayan enzim"), ("N₂", "azot (sıvı azot)"), ("Mg²⁺", "magnezyum iyonu"),
+  ("TAE · TBE", "Tris-asetat-EDTA · Tris-borat-EDTA tamponu"), ("EtBr", "etidyum bromür"), ("bp · kb", "baz çifti · kilobaz (1000 baz çifti)"),
+  ("dsDNA", "çift sarmallı DNA"), ("A260 · A280 · A230", "260 · 280 · 230 nm'deki absorbans"), ("OD", "optik dansite (absorbans)"),
+  ("nm", "nanometre"), ("µg/mL", "mikrogram/mililitre"), ("NGS", "yeni nesil dizileme"), ("PCR · qPCR", "polimeraz zincir reaksiyonu · kantitatif PCR"),
+  ("RFU", "göreli floresan ünitesi"), ("y = mx + b", "standart eğrinin doğru denklemi"), ("+ · −", "anot (pozitif) · katot (negatif) elektrot")],
  "biyopotansiyellerin-kaydi-notu": [("EEG · EKG · EMG · ERG", "elektroensefalografi · elektrokardiyografi · elektromiyografi · elektroretinografi"),
   ("MMG", "mekanomiyografi"), ("A/D", "analog-dijital (çevirici)"), ("dB", "desibel"), ("Hz", "hertz (saniyedeki periyot sayısı)"),
   ("mV · µV", "milivolt · mikrovolt"), ("MΩ · kΩ", "megaohm · kiloohm")],
