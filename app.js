@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.1";
+const VERSION = "2.5.2";
 const CHANGES = [
+  { v: "2.5.2", d: "2026-12-19", l: [
+    "Ders sayfasında her konunun altında \"İndir\" düğmesi: slaytı açmadan doğrudan cihaza indirebilirsin",
+    "Not: Bu düğme Efe'nin isteğiyle geldi. Slayta girip indirip çıkmak ona çok zahmetli gelmiş. Efe, hayırlı olsun; bir dahaki istekte slaytları da sen okursun artık."
+  ] },
   { v: "2.5.1", d: "2026-12-18", l: [
     "Hazır denemeler (ör. Biyofizik vurgu denemesi) soru bankasında ve karmada ikinci kez çıkmıyor"
   ] },
@@ -225,7 +229,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "3ad83afa04";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "51ee3a9535";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1469,6 +1473,7 @@ function viewCourse(g, cs) {
       + (pc ? '<span class="pbar"><i class="' + (o && o.ok ? "ok" : "") + '" style="width:' + pc + '%"></i></span>' : "")
       + '<div class="tc-a">' + btn(d) + others.map(btn).join("")
       + (n || (L && L.length) ? '<button type="button" class="tcb" style="--kc:' + KIND.test.c + '" data-bq="' + d.id + '">' + icon("test") + "Soru <small>" + (st && st.done ? st.done + "/" + st.n : L ? L.length : n) + "</small></button>" : "")
+      + '<button type="button" class="tcb" style="--kc:' + KIND.slayt.c + '" data-dl="' + d.id + '" title="Slaytı cihaza indir (PDF)">' + icon("dl") + "İndir</button>"
       + "</div></div>";
   };
   const render = () => {
@@ -1549,6 +1554,8 @@ function viewCourse(g, cs) {
   $("#bank").addEventListener("click", e => { const b = e.target.closest("[data-bq]"); if (b) openBank(b.dataset.bq); });
   $("#rows").addEventListener("click", e => {
     const h = e.target.closest("[data-hvs]"), x = e.target.closest("[data-cxs]"), bq = e.target.closest("[data-bq]");
+    const dl = e.target.closest("[data-dl]");
+    if (dl) { docDownload(S.byId[dl.dataset.dl], dl); return; }
     if (h) deckHvSheet(S.byId[h.dataset.hvs]); else if (x) deckCxSheet(S.byId[x.dataset.cxs]); else if (bq) openBank(bq.dataset.bq);
   });
   $("#cq").addEventListener("input", e => { F.q = e.target.value; render(); clearTimeout(tq); tq = setTimeout(contentHits, 260); });
