@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.3";
+const VERSION = "2.5.4";
 const CHANGES = [
+  { v: "2.5.4", d: "2026-12-21", l: [
+    "Senkron hata verirse artık nedenini de yazıyor (\"GitHub 403\" yerine GitHub'ın açıklaması)",
+    "GitHub çok sık eşitleme yüzünden geçici olarak sınırlarsa uygulama bekleyip kendisi yeniden deniyor; eşitleme de biraz daha seyrek yapılıyor"
+  ] },
   { v: "2.5.3", d: "2026-12-21", l: [
     "Slayttan ya da testten geri dönünce liste artık en tepeye atmıyor, kaldığın yerde açılıyor",
     "Test sonucunda slayt paneli tam ekran yapılınca artık testten çıkmıyor: panel yerinde büyüyor, geri tuşu yalnız tam ekrandan çıkarıyor"
@@ -233,7 +237,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "2f519514bb";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "4a215f0e74";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -698,7 +702,18 @@ async function gh(method, path, body) {
     method, cache: "no-store", body: body ? JSON.stringify(body) : undefined,
     headers: { Authorization: "Bearer " + syncToken(), Accept: "application/vnd.github+json" },
   });
-  if (!r.ok) throw new Error("GitHub " + r.status);
+  if (!r.ok) {
+    // 2.5.4: GitHub'ın kendi açıklamasını da göster (Buğra "GitHub 403" gördü; neden belli değildi)
+    let msg = ""; try { msg = ((await r.json()) || {}).message || ""; } catch (e) {}
+    const rem = r.headers.get("x-ratelimit-remaining"), ra = +r.headers.get("retry-after") || 0, rst = +r.headers.get("x-ratelimit-reset") || 0;
+    if (r.status === 429 || ((r.status === 403) && (rem === "0" || ra || /rate limit/i.test(msg)))) {
+      SY.until = Date.now() + (ra ? ra * 1000 : rst ? Math.max(60e3, rst * 1000 - Date.now()) : 10 * 60e3);
+      throw new Error("GitHub kısa süreliğine sınırladı (çok sık eşitleme); " + new Date(SY.until).toLocaleTimeString("tr", { hour: "2-digit", minute: "2-digit" }) + "'de kendiliğinden yeniden dener.");
+    }
+    if (r.status === 401) throw new Error("Senkron anahtarı geçersiz ya da süresi dolmuş; Ayarlar'dan yeni anahtar gir.");
+    if (r.status === 403 && /not accessible|permission/i.test(msg)) throw new Error("Senkron anahtarının gist izni yok (GitHub 403: " + msg + ").");
+    throw new Error("GitHub " + r.status + (msg ? ": " + msg : ""));
+  }
   return r.status === 204 ? null : r.json();
 }
 async function encJSON(o) {
@@ -736,10 +751,11 @@ async function remoteAll() {
   return out;
 }
 let syncT = 0;
-function syncSoon() { if (!syncOn()) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), 5000); }
+function syncSoon() { if (!syncOn()) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), 20000); }
 // Senkron sürerken yeniden çağrılırsa aynı işi bekler (eskiden hemen dönüyordu; Düello bunu sonsuz döngüye sokup uygulamayı donduruyordu)
 function syncNow(opts) {
   if (!syncOn() || !P) return Promise.resolve(false);
+  if (SY.until && Date.now() < SY.until && !(opts && opts.force)) return Promise.resolve(false);   // GitHub sınırı: süre dolana dek bekle
   if (SY.p) { SY.again = true; return SY.p; }
   SY.p = syncRun(opts).finally(() => { SY.p = null; });
   return SY.p;
@@ -4089,7 +4105,7 @@ async function viewSettings() {
   }
   const sd = $("#stdel"); if (sd) sd.onclick = () => { LS.del("ml.st"); LS.del("ml.gist"); SY.gist = null; viewSettings(); toast("Senkron bu cihazda kapatıldı"); };
   const wc = $("#wcp"); if (wc) wc.onclick = async () => { const u = wUrl(); try { await navigator.clipboard.writeText(u); toast("Kopyalandı · Claude’a yapıştırabilirsin"); } catch (e) { const bg = sheet('<h3>Widget adresi</h3><textarea class="rnote" rows="4" readonly>' + esc(u) + '</textarea><div class="row-btns" style="margin-top:10px"><button class="btn" data-close>Kapat</button></div>'); const ta = $("textarea", bg); ta.focus(); ta.select(); } };
-  const sb = $("#syn"); if (sb) sb.onclick = async () => { sb.disabled = true; sb.textContent = "…"; await syncNow({ quiet: true }); viewSettings(); toast(SY.err ? "Eşitlenemedi: " + SY.err : "Eşitlendi"); };
+  const sb = $("#syn"); if (sb) sb.onclick = async () => { sb.disabled = true; sb.textContent = "…"; await syncNow({ quiet: true, force: true }); viewSettings(); toast(SY.err ? "Eşitlenemedi: " + SY.err : "Eşitlendi"); };
   $("#bk").onclick = () => {
     saveProfile();
     const a = document.createElement("a");
