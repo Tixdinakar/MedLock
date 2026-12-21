@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.2";
+const VERSION = "2.5.3";
 const CHANGES = [
+  { v: "2.5.3", d: "2026-12-21", l: [
+    "Slayttan ya da testten geri dönünce liste artık en tepeye atmıyor, kaldığın yerde açılıyor",
+    "Test sonucunda slayt paneli tam ekran yapılınca artık testten çıkmıyor: panel yerinde büyüyor, geri tuşu yalnız tam ekrandan çıkarıyor"
+  ] },
   { v: "2.5.2", d: "2026-12-19", l: [
     "Ders sayfasında her konunun altında \"İndir\" düğmesi: slaytı açmadan doğrudan cihaza indirebilirsin",
     "Not: Bu düğme Efe'nin isteğiyle geldi. Slayta girip indirip çıkmak ona çok zahmetli gelmiş. Efe, hayırlı olsun; bir dahaki istekte slaytları da sen okursun artık."
@@ -229,7 +233,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "51ee3a9535";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "2f519514bb";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -971,7 +975,23 @@ function parseHash() {
   return { parts: path.split("/").filter(Boolean).map(decodeURIComponent), q: new URLSearchParams(qs || "") };
 }
 function cleanup() { S.cleanup.splice(0).forEach(f => { try { f(); } catch (e) {} }); }
+// 2.5.3: geri gelince liste ekranı kaldığın yerde açılsın (Buğra: slayttan çıkınca hep en tepeye atıyordu)
+const SCRY = {};
 async function route() {
+  const sv = S.back && SCRY[S.nav], h = curHash();
+  S.back = false;
+  const y = sv && sv.h === h && !/^#\/(d|t|c|v)\//.test(h) ? sv.y : 0;
+  await routeView();
+  if (!y) return;
+  const m = main(); if (!m) return;
+  let stop = false;
+  const halt = () => { stop = true; };
+  m.addEventListener("touchstart", halt, { once: true, passive: true }); m.addEventListener("wheel", halt, { once: true, passive: true });
+  const go = () => { if (!stop && curHash() === h && main() === m) m.scrollTop = y; };
+  go(); requestAnimationFrame(go); setTimeout(go, 150); setTimeout(go, 450);
+  setTimeout(() => { m.removeEventListener("touchstart", halt); m.removeEventListener("wheel", halt); }, 500);
+}
+async function routeView() {
   { const zp = document.getElementById("zmp"); if (zp) zp.remove(); }
   if (!S.cat) return;
   cleanup();
@@ -1926,16 +1946,38 @@ function openSlide(docId, pages, est, start) {
   if (!pane) { pane = document.createElement("aside"); pane.className = "spane"; pane.id = "spane"; pane.dataset.float = "1"; document.body.appendChild(pane); }
   pane.hidden = false;
   pane.innerHTML = '<div class="shead"><button class="ibtn" data-sclose aria-label="Kapat">' + icon(innerWidth < 900 ? "back" : "close") + '</button><div class="t">' + esc(it.t)
-    + "<small>" + (est === true ? "Tahmini " : "") + (it.k === "slayt" ? "slayt " : "sayfa ") + esc(pages.length > 6 ? pages.length + " sayfa işaretli" : pages.map(p => (isEst(p) && est instanceof Set ? "~" : "") + p).join(", ")) + " · " + esc(it.c) + '</small></div><a class="ibtn" href="#/d/' + it.id + "/" + start + "?h=" + hq + '" title="Tam ekran aç">' + icon("expand") + '</a></div><div class="doc"></div>';
+    + "<small>" + (est === true ? "Tahmini " : "") + (it.k === "slayt" ? "slayt " : "sayfa ") + esc(pages.length > 6 ? pages.length + " sayfa işaretli" : pages.map(p => (isEst(p) && est instanceof Set ? "~" : "") + p).join(", ")) + " · " + esc(it.c) + '</small></div><button type="button" class="ibtn" data-sfull title="Tam ekran">' + icon("expand") + '</button></div><div class="doc"></div>';
   pane._v = mountDoc($(".doc", pane), it, start, { highlight: pages, est });
   $("[data-sclose]", pane).onclick = () => closeSlide(false);
+  $("[data-sfull]", pane).onclick = () => (pane._full ? spFull(pane, false) : spFull(pane, true));
   if (!wasOpen || !slideTok) slideTok = ovOpen(() => closeSlide(true));   // telefonun geri tuşu paneli kapatsın
   S.cleanup.push(() => { slideTok = null; closeSlide(true); });
+}
+// 2.5.3: testteki slayt panelinde tam ekran. Eskiden slaytın kendi sayfasına gidiyordu; geri dönünce test yeniden açılıp
+// sonuç/açıklama ekranı kayboluyordu (Buğra). Artık panel yerinde büyür; geri tuşu ya da düğme yalnız tam ekrandan çıkarır.
+function spFull(pane, on, fromPop) {
+  if (on) {
+    if (pane._full) return;
+    const keep = fsAnchor();
+    pane.classList.add("sfull"); keep();
+    const b = $("[data-sfull]", pane); if (b) { b.innerHTML = icon("unfull"); b.title = "Tam ekrandan çık"; }
+    fsReq();
+    pane._full = ovOpen(() => spFull(pane, false, true));
+    return;
+  }
+  if (!pane._full) return;
+  const tok = pane._full; pane._full = null;
+  const keep = fsAnchor();
+  pane.classList.remove("sfull"); keep();
+  const b = $("[data-sfull]", pane); if (b) { b.innerHTML = icon("expand"); b.title = "Tam ekran"; }
+  if (document.fullscreenElement && !FS) { try { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  if (!fromPop) ovDone(tok); else { const i = OV.indexOf(tok); if (i >= 0) OV.splice(i, 1); }
 }
 // fromPop: geri tuşuyla ya da başka bir slayt açılırken kapandı; false: kapat düğmesi (geçmiş kaydı da geri alınır)
 function closeSlide(fromPop) {
   const p = $("#spane");
   if (!p || p.hidden) return;
+  if (p._full) spFull(p, false, fromPop === true);
   if (p._v) { p._v.destroy(); p._v = null; }
   if (p.dataset.float) p.remove(); else { p.hidden = true; p.innerHTML = ""; }
   if (fromPop !== true && slideTok) { const t = slideTok; slideTok = null; ovDone(t); }
@@ -2004,6 +2046,11 @@ function fsRearm() {
 }
 document.addEventListener("visibilitychange", () => { visAt = Date.now(); if (document.visibilityState === "visible" && FS && FS.lost) fsRearm(); });
 document.addEventListener("fullscreenchange", () => {
+  const sp = $("#spane");
+  if (!document.fullscreenElement && !FS && sp && sp._full) {      // panel tam ekranındayken sistem tam ekranı kapandı (geri hareketi)
+    setTimeout(() => { if (!document.fullscreenElement && !document.hidden && Date.now() - visAt > 2000 && sp._full) spFull(sp, false); }, 400);
+    return;
+  }
   if (document.fullscreenElement || !FS) return;
   const f = FS;
   setTimeout(() => {                                             // önce mi gizlendi sonra mı, ikisi de olabiliyor: biraz bekle
@@ -4295,12 +4342,14 @@ function viewProfiles() {
     }).catch(() => { if ($("#pf")) draw("Senkrona ulaşılamadı; bu cihazdaki profiller gösteriliyor."); });
   });
 }
-window.addEventListener("hashchange", () => {
+window.addEventListener("hashchange", ev => {
+  { const m = main(), prev = S.nav, oh = "#" + (String(ev.oldURL || "").split("#")[1] || "/"); if (m && prev) SCRY[prev] = { h: oh, y: m.scrollTop }; }
   if (FSKEEP) {                                                  // tam ekrandan çıkış eski sayfanın kaydına döndü: aynı belgedeysek yerinde kal
     const h = FSKEEP, k = x => String(x).split("?")[0].split("/").slice(0, 3).join("/"); FSKEEP = null;
     if (location.hash !== h && k(location.hash) === k(h)) { replaceHash(h); return; }
   }
-  navDepth(); OV.length = 0; if (S.cat) route(); else if (!KEY) viewLogin(); });
+  { const prev = S.nav; navDepth(); S.back = !!prev && S.nav < prev; }
+  OV.length = 0; if (S.cat) route(); else if (!KEY) viewLogin(); });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
 (async () => {
   if (!window.crypto || !crypto.subtle) { app().innerHTML = '<div class="gate"><div class="gate-card"><h1>' + NAME + "</h1><p>Bu tarayıcı desteklenmiyor. Güncel Chrome ya da Safari kullan.</p></div></div>"; return; }

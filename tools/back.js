@@ -65,6 +65,38 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     log.push("3 tamam");
   });
 
+  await step("testte panel tam ekranı testten çıkarmaz (2.5.3)", async () => {
+    await tap('a.it[href="#/t/bk-redoks-den"]');
+    const fr = await (await pg.waitForSelector(".tpane iframe")).contentFrame();
+    await sleep(600);
+    if (await fr.$("button.go")) { await fr.check('input[name="mode"][value="study"]'); await fr.click("button.go"); await sleep(300); }
+    if (!(await fr.$(".ml-go"))) { await fr.click('[data-act="choose"][data-i="0"]'); await sleep(200); }
+    await fr.click(".ml-go"); await sleep(900);
+    await tap("#spane [data-sfull]");
+    ok(await pg.$("#spane.sfull"), "panel tam ekran olmadı");
+    ok(H() === "/t/bk-redoks-den", "tam ekran düğmesi testten çıkardı: " + H());
+    await sysBack();
+    ok(H() === "/t/bk-redoks-den" && (await pg.$("#spane:not([hidden])")) && !(await pg.$("#spane.sfull")), "tam ekrandan telefon geri: " + H() + " (beklenen: test, panel açık, tam ekran kapalı)");
+    await tap("#spane [data-sfull]"); await tap("#spane [data-sfull]");
+    ok(H() === "/t/bk-redoks-den" && !(await pg.$("#spane.sfull")), "düğmeyle tam ekrandan çıkış: " + H());
+    await sysBack();
+    ok(H() === "/t/bk-redoks-den" && !(await pg.$("#spane:not([hidden]) .pg")), "panel geri tuşuyla kapanmadı: " + H());
+    await sysBack();
+    log.push("panel tam ekran tamam");
+  });
+
+  await step("geri gelince liste kaldığı yerde (2.5.3)", async () => {
+    await tap('.tabs a[href="#/lib"]'); await tap('a.kurul[href="#/lib/k2"]'); await tap('a.course[href="#/lib/k2/biyokimya"]'); await sleep(400);
+    const y0 = await pg.evaluate(() => { const el = Array.from(document.querySelectorAll('.tcard a[href^="#/d/"]')).pop(); el.scrollIntoView(); return document.querySelector("#main").scrollTop; });
+    ok(y0 > 200, "ders sayfası kaydırılamadı (" + y0 + ")");
+    await pg.evaluate(() => Array.from(document.querySelectorAll('.tcard a[href^="#/d/"]')).pop().click()); await sleep(900);
+    ok(/^\/d\//.test(H()), "slayt açılmadı: " + H());
+    await sysBack(); await sleep(600);
+    const y1 = await pg.evaluate(() => document.querySelector("#main").scrollTop);
+    ok(Math.abs(y1 - y0) < 40, "geri dönünce kaydırma " + y1 + " (beklenen ≈" + y0 + ")");
+    log.push("kaydırma " + y0 + " → " + y1);
+  });
+
   await step("alt pencere", async () => {
     await tap('a.it[href="#/t/bk-redoks-den"]'); await pg.waitForSelector("#tinfo");
     await tap("#tinfo"); ok(await pg.$(".sheet"), "bilgi penceresi açılmadı");

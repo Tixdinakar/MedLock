@@ -225,6 +225,8 @@ h2.sec-a a .ic{width:16px;height:16px}
 .spane .shead .t{flex:1;min-width:0;font-weight:600;font-size:14px;line-height:1.25}
 .spane .shead .t small{display:block;font-weight:500;color:var(--muted);font-size:12px}
 .spane[data-float]{position:fixed;top:0;right:0;bottom:0;z-index:40;width:min(720px,52vw);box-shadow:-10px 0 40px rgba(0,0,0,.18)}
+#spane.sfull{position:fixed;inset:0;z-index:60;width:auto;max-width:none;min-width:0;border:0;box-shadow:none}
+#spane.sfull .shead{padding-top:calc(8px + var(--sat,0px))}
 @media (max-width:899px){
   .spane,.spane[data-float]{position:fixed;inset:0 0 var(--tabh,0px) 0;z-index:40;width:auto;max-width:none;min-width:0;border:0}
   .spane .shead{padding-top:calc(8px + var(--sat))}
