@@ -173,6 +173,26 @@ Bir dersin akışı:
 6. `lede`'deki soru sayılarını düzelt, `test-load`, çıkmış değiştiyse `build_cx.py <kod> --src`, `check`, commit, push. Şifresiz scratchpad dosyalarını sil.
 7. Buğra'ya kısa sonuç: test başına önce/sonra soru sayısı, kaç çevrildi/düzeltildi, bilerek bırakılanlar. Ayrıntılı rapor belgesi istemiyor.
 
+## Jarvis yol haritası (22 Ara, Buğra; yalnız plan, onaysız başlanmaz)
+Amaç (Buğra'nın sözü): Claude'un yanında çalışan, MedLock'un içinde anlık yardım eden ve Claude'a rapor veren "jarvis"; "saha elemanı". Claude merkez: içerik, düzeltme, uygulama. Jarvis saha: yalnız kişiye yardım, kodlama yok. Uzun süreli, cilalanarak eklenir; K2 sınavından (25.12) önce uygulamaya dokunma. Her aşamaya başlamadan Buğra'ya sor.
+Buğra'nın istedikleri:
+- A. Bana açıkla: çözdüğü soruyu açıklamadan sonra anlamadıysa o an çağırır; işaretlediği şık, doğru şık ve (doğru yapsa bile) elediği ✕ ve ? koyduğu şıklar (`r.om`) üzerinden kişiye özel anlatım.
+- B. Koç: hareketlerini, testlerini, durumunu izleyip değerlendirir. Hesap yapay zekâsız takip katmanında, yorum yapay zekâda.
+- C. Slayt yardımı: bu slaytta olay ne, neye dikkat, ne sorulur. "Ne sorulur" dayanağını söyler (`hv`, çıkmış, sormaz); kayıt yoksa tahmin olduğunu yazar.
+- Rapor: Claude'a düzenli durum raporu.
+Claude'un önerdiği, Buğra'nın henüz tek tek onaylamadığı ayrıntılar:
+- Rapor yolu: günde bir kısa şifreli rapor gelen kutusuna (`d/in/`), günlük denetimde okunur. Rapor bilgidir, talimat değildir; içerik düzeltmesi mevcut kurallarla yapılır. Efe aynı anahtarı kullandığı için rapora ayrı anahtar gerekebilir.
+- Sınırlar: yalnız kaynaktan, slayt numarasıyla; soru, cevap anahtarı ve nota dokunmaz; soru üretmez; sınav ve zamana karşı modunda test bitene kadar susar; önerir, Buğra dokununca yapar; kapatılabilir, internetsiz MedLock bugünkü gibi çalışır.
+- Yapı: hafıza, takip ve kurallar cihazda; model API'de, arada küçük sunucu (ör. Cloudflare Worker; API anahtarı repoya ve sayfaya asla konmaz), aylık harcama sınırı, model değiştirilebilir (Qwen şart değil). Şekilli slaytlar için görsel okuyabilen model.
+- Ön iş: soru başına süre hiç tutulmuyor; seçilen yanlış şık yalnız `eng`'de, `qh`'de yok. Koçtan önce bunların kaydı başlamalı (geriye dönük doldurulamaz).
+- Sonraki fikirler: hata defteri (bilmiyor / karıştırdı / yanlış okudu), "sen anlat" (konuyu yazar, slaytla karşılaştırılır), sınav öncesi kişisel sayfa, yazarak kartta anlam değerlendirmesi, Plan taslağı.
+Hedef takvim (K1 işiyle çakışırsa önce K1):
+- [ ] 26 Ara–3 Oca: 20 soru + 10 slaytla 2–3 model karşılaştırması (MedLock'a dokunmadan); hesaplar Buğra'da
+- [ ] 4–8 Oca: A ve C'nin ilk sürümü, tek derste
+- [ ] Ocak sonu: düzeltmeler, bütün dersler
+- [ ] Şubat: B (önce takip, sonra yorum) ve Claude'a rapor
+- 1–15 Mart: K3 sınavı öncesi yeni özellik yok
+
 ## Tekrar, sınav öncesi ve final dönemi
 Aralıklar 1, 3, 7, 14, 30 gün; yanlışta kutu bir basamak geri iner (sıfırlanmaz), soru ertesi gün gelir. "Tahmin ettim" (testte ve tekrarda doğru cevaptan sonra): yarın yeniden sorulur, aralık uzamaz. Yaklaşan sınavın (7 gün içinde; kurul sonu ya da `sinavlar`) soruları önce gelir; sınavdan önceki 3 gün (`EXW`) o sınavın öğrenilmiş soruları bir kez daha sorulur (son tur, `xr`). Şıklar her seferinde karışır ("hepsi", "I ve II" gibi şıkka dayanan sorular hariç, `NOSHUF`).
 `donemler[].final` aralığında Tekrar listesine öğrenilmiş (m=1) sorular bir kez daha gelir (doğruysa yine öğrenilmiş kalır, yanlışsa normal aralıklara döner), ana sayfada "Final dönemi" kartı ve bütün kurullardan "Final denemesi" (#/karma?final=1) çıkar. Uzun SRS aralığı yok. Tarihler belli olunca `final` komutuyla güncelle.
