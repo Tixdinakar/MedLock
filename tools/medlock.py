@@ -321,6 +321,17 @@ def render_pdf(pdf, out, ocr=True):
     return len(files)
 
 
+# PDF'ten gelen metinde Symbol/Wingdings harfleri özel kodla çıkar (ekranda boş kutu görünür): Yunan harfi, ok, madde işareti
+PUA = dict(zip("\uf061\uf062\uf064\uf065\uf067\uf06b\uf06d\uf073\uf077\uf044\uf057\uf0ae\uf0e0\uf0e8\uf0de\uf0ab\uf0b0\uf0b1\uf0b9\uf07e\uf040\uf05b\uf05d\uf02a\uf02b\uf02c\uf02d\uf030\uf03c\uf03e\uf0bd\uf0fe",
+               "αβδεγκμσωΔΩ→→→⇒↔°±≠~≅[]*+,−0<>|✓"))
+PUA.update({c: "•" for c in "\uf097\uf0d8\uf0a7\uf071\uf0fc\uf076\uf0a8\uf0b7\uf075\uf06e\uf06f\uf0b2\uf0c6"})
+
+
+def pua(t):
+    t = re.sub("(?<=\\()\uf06c", "λ", t or "").replace("\uf06c", "•")
+    return re.sub("[\ue000-\uf8ff]", lambda m: PUA.get(m.group(0), " "), t)
+
+
 def add_doc(V, pdf=None, rendered=None, **meta):
     """meta: kind, kurul, course, hoca, title, date, id, src, approx"""
     tmp = None
@@ -355,7 +366,7 @@ def add_doc(V, pdf=None, rendered=None, **meta):
         b = os.path.basename(f)
         if b.isdigit() and int(b) > n:
             os.remove(f)
-    texts = [" ".join(t.split()) for t in texts]
+    texts = [" ".join(pua(t).split()) for t in texts]
     V.put_json(f"d/{x}/t", texts)
     date = meta.get("date") or (pdf and date_from_name(os.path.basename(pdf))) or old.get("d") \
         or datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")

@@ -100,7 +100,7 @@ for n, q in enumerate(qs, 1):
     else:
         best = order[0]
     d, pg, text = pages[best]
-    quote = q.get("quote") or best_sentence(text, query)
+    quote = "" if q.get("quote") == "-" else q.get("quote") or best_sentence(text, query)   # "-": alıntı yok
     ok = not q.get("nos") and ((bool(quote) and (sc[best] >= 0.15 or bool(q.get("sp")))) or (KUR != "k1" and bool(q.get("sd"))))
     if ok:
         unit = "slayt" if d["k"] == "slayt" else "sayfa"
