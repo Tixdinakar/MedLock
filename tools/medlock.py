@@ -295,10 +295,10 @@ def render_pdf(pdf, out, ocr=True):
     w, h = (float(x) for x in size.split("x"))
     tw, quality = LANDSCAPE if w >= h else PORTRAIT
     tmp = tempfile.mkdtemp()
-    subprocess.run(["pdftoppm", "-scale-to-x", str(tw), "-scale-to-y", "-1", "-jpeg", "-jpegopt", "quality=92",
+    subprocess.run(["pdftoppm", "-q", "-scale-to-x", str(tw), "-scale-to-y", "-1", "-jpeg", "-jpegopt", "quality=92",
                     pdf, os.path.join(tmp, "p")], check=True)
     files = sorted(glob.glob(os.path.join(tmp, "p-*.jpg")), key=lambda p: int(p.rsplit("-", 1)[1][:-4]))
-    txt = subprocess.run(["pdftotext", "-enc", "UTF-8", pdf, "-"], capture_output=True, text=True).stdout
+    txt = subprocess.run(["pdftotext", "-q", "-enc", "UTF-8", pdf, "-"], capture_output=True, text=True).stdout
     pages = txt.split("\f")[: len(files)]
     pages += [""] * (len(files) - len(pages))
     empty = [i for i, t in enumerate(pages, 1) if len(t.strip()) < 30]
@@ -414,6 +414,31 @@ def replace_pages(V, ident, imgs, texts=None, quality=None):
         V.put_json(f"d/{it['x']}/t", t)
     it["v"], it["sz"] = hv.hexdigest()[:8], size
     return it
+
+
+def ozet(V, ident, html=None, al=None):
+    """Tekrar özeti: HTML gövdesinden (tools/ozet.js kalıbı) PDF kurup ekler ve kaynağını şifreli saklar (d/<x>/h).
+    ident slayt destesiyse hedef <deste>-tekrar; not/özetse kendisi. al: saklanan kaynağı dosyaya yazar (scratchpad'e)."""
+    it = V.item(ident) or sys.exit("yok: " + ident)
+    deck = it["k"] == "slayt"
+    hedef, ad = (ident + "-tekrar", it["t"] + " Tekrar Özeti") if deck else (ident, it["t"])
+    x = V.hid("doc:" + hedef)
+    if al:
+        open(al, "w", encoding="utf8").write(V.get_json(f"d/{x}/h")["html"])
+        return V.item(hedef)
+    src, tmp = open(html, encoding="utf8").read(), tempfile.mkdtemp()
+    try:
+        np = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()
+        subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ozet.js"), html, tmp + "/o.pdf",
+                        re.sub(r" (Tekrar Özeti)$", r" · \1", ad)], check=True, env={**os.environ, "NODE_PATH": np})
+        new = add_doc(V, tmp + "/o.pdf", kind="ozet" if deck else it["k"], kurul=it["g"], course=it["c"], hoca=it["h"], title=ad, id=hedef,
+                      date=None if deck else it["d"])
+    finally:
+        shutil.rmtree(tmp)
+    if deck:
+        new["kn"] = [ident]
+    V.put_json(f"d/{x}/h", {"html": src})
+    return new
 
 
 def set_legend(V, ident, pdf=None, pages=None):
@@ -1312,6 +1337,8 @@ def main():
     sp.add_parser("passwd")
     p_lg = sp.add_parser("lejant", help="notun sonuna sembol/kısaltma sayfası: lejant <id> sayfa.pdf [<id> sayfa.pdf ...]; pdf yerine - kaldırır")
     p_lg.add_argument("ids", nargs="+")
+    p_oz = sp.add_parser("ozet", help="tekrar özeti: ozet <deste-id ya da özet-id> gövde.html (kurar, ekler, kaynağını saklar); --al x.html kaynağı geri yazar")
+    p_oz.add_argument("id"); p_oz.add_argument("html", nargs="?"); p_oz.add_argument("--al")
     p_in = sp.add_parser("inbox", help="uygulamadan gönderilen dosyalar (d/in): listele; --get klasör dosyaları çözüp yazar")
     p_in.add_argument("--get")
     p_id = sp.add_parser("inbox-done", help="işlenen gelen kutusu dosyalarını sil")
@@ -1446,6 +1473,14 @@ def main():
                      date=a.date, id=a.id, src=a.src, sub=a.sub, by=a.by)
         print("eklendi", it["id"], it["n"], "sayfa")
         print(compute_refs(V)); build_index(V)
+    elif a.cmd == "ozet":
+        if not a.html and not a.al:
+            sys.exit("gövde.html ya da --al x.html gerekli")
+        it = ozet(V, a.id, a.html, a.al)
+        print("kaynak yazıldı: " + a.al if a.al else f"eklendi {it['id']} {it['n']} sayfa")
+        if a.al:
+            return
+        compute_refs(V); build_index(V)
     elif a.cmd == "inbox":
         d = os.path.join(V.repo, "d", "in")
         ids = sorted(f[:-2] for f in os.listdir(d) if f.endswith(".j")) if os.path.isdir(d) else []
