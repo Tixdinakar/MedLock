@@ -499,6 +499,10 @@ PATCHES += [
 PATCHES += [
     ("const plain = s => String(s).replace(/<[^>]+>/g, \"\");",
      "const plain = s => String(s).replace(/<\\/?[a-z!][^>]*>/gi, \"\");"),
+    # telefonda üst satır taşıyordu: Bitir ekranın dışında kalıyordu (A−/A+ eklenince, 2.3)
+    ("html.ml .top .tools .btn{padding:6px 11px;font-size:13px}\n",
+     "html.ml .top .tools .btn{padding:6px 11px;font-size:13px;white-space:nowrap}\n"
+     "@media (max-width:600px){html.ml .top .tools{gap:4px}html.ml .top .tools>.chip:first-child{display:none}html.ml .top .tools .btn{padding:6px 8px}html.ml .top .tools .fzb{margin-left:0}html.ml .top .tools .fzb .btn{padding:4px 7px}}@media (max-width:400px){html.ml .top .tools>.chip:has(.timer){font-size:0}html.ml .top .tools .timer{font-size:12.5px}}\n"),
 ]
 
 

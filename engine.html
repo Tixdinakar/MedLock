@@ -9,7 +9,8 @@ html.ml .top{padding-block:8px;margin-bottom:12px;flex-wrap:nowrap}
 html.ml .top .brand{display:none}
 html.ml .top .tools{flex:1;flex-wrap:nowrap;gap:6px;min-width:0}
 html.ml .top .tools .sp{flex:1}
-html.ml .top .tools .btn{padding:6px 11px;font-size:13px}
+html.ml .top .tools .btn{padding:6px 11px;font-size:13px;white-space:nowrap}
+@media (max-width:600px){html.ml .top .tools{gap:4px}html.ml .top .tools>.chip:first-child{display:none}html.ml .top .tools .btn{padding:6px 8px}html.ml .top .tools .fzb{margin-left:0}html.ml .top .tools .fzb .btn{padding:4px 7px}}@media (max-width:400px){html.ml .top .tools>.chip:has(.timer){font-size:0}html.ml .top .tools .timer{font-size:12.5px}}
 html.ml .top .chip{padding:3px 9px;font-size:12px}
 /* başlat düğmesi ekranın altında sabit */
 .gobar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line)}
@@ -452,7 +453,7 @@ let sheetOpen = false;
 
 /* ---------- helpers ---------- */
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const plain = s => String(s).replace(/<[^>]+>/g, "");
+const plain = s => String(s).replace(/<\/?[a-z!][^>]*>/gi, "");
 const num = n => n.toLocaleString("tr-TR", { maximumFractionDigits:2 });
 const pct = (a, b) => b ? "%" + num(Math.round(a / b * 1000) / 10) : "%0";
 const CC = c => (COURSES[c] || { k:"k0" }).k;

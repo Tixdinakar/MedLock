@@ -380,7 +380,7 @@ def add_doc(V, pdf=None, rendered=None, **meta):
         it["src"] = meta["src"]
     if meta.get("sub"):
         it["m"] = meta["sub"]
-    for k in ("dq", "al", "src", "m", "u", "kn"):     # yeniden eklemede eski alanları koru
+    for k in ("dq", "al", "src", "m", "u", "kn", "dz"):     # yeniden eklemede eski alanları koru
         if k not in it and k in old:
             it[k] = old[k]
     V.upsert(it)
@@ -390,6 +390,29 @@ def add_doc(V, pdf=None, rendered=None, **meta):
         assign_konu(V, [it])
     if tmp:
         shutil.rmtree(tmp)
+    return it
+
+
+def replace_pages(V, ident, imgs, texts=None, quality=None):
+    """Kaynak dosyası kalmamış not/özette yalnız bazı sayfaları değiştirir: imgs {sayfa: PIL görsel}, texts {sayfa: metin}.
+    Sürüm (v) değiştiği için cihazlar dosyanın sayfalarını yeniden indirir."""
+    it = V.item(ident) or sys.exit("yok: " + ident)
+    t = V.get_json(f"d/{it['x']}/t")
+    hv, size = hashlib.sha256(), 0
+    for i in range(1, it["n"] + 1):
+        if i in imgs:
+            o = io.BytesIO()
+            imgs[i].convert("RGB").save(o, "WEBP", quality=quality or (74 if it.get("r", 1.4) >= 1 else 66), method=6)
+            b = o.getvalue()
+            V.put(f"d/{it['x']}/{i}", b)
+        else:
+            b = V.get(f"d/{it['x']}/{i}")
+        hv.update(hashlib.sha256(b).digest()); size += len(b)
+    for i, m in (texts or {}).items():
+        t[i - 1] = " ".join(pua(m).split())
+    if texts:
+        V.put_json(f"d/{it['x']}/t", t)
+    it["v"], it["sz"] = hv.hexdigest()[:8], size
     return it
 
 

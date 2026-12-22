@@ -4,8 +4,15 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.7";
+const VERSION = "2.5.8";
 const CHANGES = [
+  { v: "2.5.8", d: "2026-12-22", l: [
+    "Telefonda testin üst satırı ekrana sığıyor; “Bitir” düğmesi artık ekranın dışında kalmıyor",
+    "Vurgulu Yerler'in içindekiler sayfalarında her konunun sayfa aralığı yazıyor. Konuya dokununca o sayfaya gidiyorsun, “Listeye dön” ile geri geliyorsun",
+    "Ders sayfasındaki düğmelerde hangi not olduğu yazıyor: El notu, Sınav notu, Pratik notu ya da kimin notu olduğu",
+    "Arama: kart sonuçları düzgün açılıyor, tek başına Yunan harfi de (σ, τ, ω) aranabiliyor",
+    "Test açıklamaları şıkkı harfiyle değil kendisiyle anlatıyor; Tekrar'da şıkların yeri değişince de doğru kalıyor"
+  ] },
   { v: "2.5.7", d: "2026-12-22", l: [
     "Slayt, not ya da özeti nereden açarsan aç kaldığın sayfadan devam ediyor; sonuna geldiysen baştan başlıyor. Altta çıkan “Başa dön” ile ilk sayfaya geçebilirsin",
     "Bir sorudan ya da aramadan slayta bakmak kaldığın yeri değiştirmiyor"
@@ -249,12 +256,12 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "3a288d2f9c";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "8d9fd0d344";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const strip = s => String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const strip = s => String(s || "").replace(/<\/?[a-z!][^>]*>/gi, " ").replace(/\s+/g, " ").trim();
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -321,6 +328,7 @@ const KIND = {
   ses: { l: "Ses", ic: "audio", c: "#5c6b8a" },
   video: { l: "Video", ic: "play", c: "#d23b5a" },
 };
+const notAdi = it => /El Notu$/.test(it.t) ? "El notu" : /Sınavda Çıkacaklar/.test(it.t) ? "Sınav notu" : /Pratik — Sınav Notu$/.test(it.t) ? "Pratik notu" : it.k === "not" && it.u ? it.u.split(" ")[0] + " · not" : "";
 const KORDER = ["slayt", "not", "ozet", "test", "kart", "video", "cikmis", "soru", "ses"];
 const CCOL = {
   "Biyokimya": "#e0672a", "Tıbbi Biyoloji ve Genetik": "#2c9a5a", "Biyofizik": "#3567e0", "Tıp Tarihi": "#b88a22",
@@ -1180,8 +1188,8 @@ function contList() {
 }
 // Sıradaki okunmamış ders: içinde bulunulan kurulda en eski, okundu işaretlenmemiş slayt
 function nextUnread(k) {
-  const rd = PS.get("rd", {});
-  const decks = S.cat.items.filter(i => i.g === k.id && i.k === "slayt" && !(rd[i.id] && rd[i.id].ok)).sort((a, b) => (a.d || "").localeCompare(b.d || ""));
+  const rd = PS.get("rd", {}), ky = i => ((i.d || "") < (k.start || "") ? "9" : "") + (i.d || "");   // eski yılın kaynakları (kurul başından önceki tarih) en sona
+  const decks = S.cat.items.filter(i => i.g === k.id && i.k === "slayt" && !(rd[i.id] && rd[i.id].ok)).sort((a, b) => ky(a).localeCompare(ky(b)));
   return decks.find(d => !rd[d.id]) || decks[0] || null;
 }
 function kurulPrep(g) {
@@ -1514,8 +1522,8 @@ function viewCourse(g, cs) {
     const d = G.d, n = deckQn(d.id), cx = cxDeckN(d.id), hv = (d.hv || []).length;
     const o = PS.get("rd", {})[d.id], pc = o ? (o.ok ? 100 : Math.round(100 * (o.m || 0) / (d.n || 1))) : 0;
     const L = BK ? BK.get(d.id) || [] : null, st = L && L.length ? bankStat(L) : null;
-    const seen = {}, btn = it => { const K = KIND[it.k] || KIND.not; seen[it.k] = (seen[it.k] || 0) + 1;
-      return '<a class="tcb" style="--kc:' + K.c + '" href="' + itemHref(it) + '" title="' + esc(it.t + (it.u ? " · Yükleyen: " + it.u : "")) + '">' + icon(K.ic) + K.l + (seen[it.k] > 1 ? " " + seen[it.k] : "") + (it.k === "kart" && it.n ? " <small>" + it.n + "</small>" : "") + "</a>"; };
+    const seen = {}, btn = it => { const K = KIND[it.k] || KIND.not, oz = notAdi(it); if (!oz) seen[it.k] = (seen[it.k] || 0) + 1;
+      return '<a class="tcb" style="--kc:' + K.c + '" href="' + itemHref(it) + '" title="' + esc(it.t + (it.u ? " · Yükleyen: " + it.u : "")) + '">' + icon(K.ic) + esc(oz || K.l + (seen[it.k] > 1 ? " " + seen[it.k] : "")) + (it.k === "kart" && it.n ? " <small>" + it.n + "</small>" : "") + "</a>"; };
     const others = G.its.filter(it => it !== d).sort((a, b) => KORDER.indexOf(a.k) - KORDER.indexOf(b.k));
     return '<div class="card tcard"><a class="tc-h" href="' + itemHref(d) + '"><b>' + esc(d.t) + '</b><span class="tc-m"><span>' + (d.d && !d.dq ? fdate(d.d) + " · " : "") + d.n + " slayt</span>" + (o && o.ok ? '<span class="ok">' + icon("check") + "okundu</span>" : o && o.m > 1 ? "<span>" + o.m + "/" + d.n + " okundu</span>" : "") + "</span></a>"
       + (hv || cx ? '<div class="tc-t">' + (hv ? '<button type="button" class="tag hv" data-hvs="' + d.id + '">' + icon("star") + "hoca " + hv + " yer vurguladı ›</button>" : "") + (cx ? '<button type="button" class="tag cx" data-cxs="' + d.id + '">' + icon("star") + "çıkmışta " + cx + " soru ›</button>" : "") + "</div>" : "")
@@ -1699,7 +1707,7 @@ function mountDoc(el, it, page, opts) {
   let html = hls.length > 1 ? '<div class="hlnav"><div><button type="button" class="ibtn" data-hn="-1" aria-label="Önceki işaretli sayfa">' + icon("back") + '</button><span>İşaretli <b class="hli">–</b> / ' + hls.length + '</span><button type="button" class="ibtn" data-hn="1" aria-label="Sonraki işaretli sayfa">' + icon("back") + "</button></div></div>" : "";
   for (let p = 1; p <= it.n; p++) {
     // sayfa numarası ve "soruyla ilgili" etiketi görselin üstüne değil altına yazılır
-    html += '<figure class="pg' + ((it.r || 1.333) < 1 ? " portrait" : "") + (hl.has(p) ? " hl" : "") + '" data-p="' + p + '" style="--ar:' + (it.r || 1.333) + '"><div class="pgi"><div class="ph" style="--ar:' + (it.r || 1.333) + '">' + p + "</div></div>"
+    html += '<figure class="pg' + ((it.r || 1.333) < 1 ? " portrait" : "") + (hl.has(p) ? " hl" : "") + '" data-p="' + p + '" style="--ar:' + (it.r || 1.333) + '"><div class="pgi"><div class="ph" style="--ar:' + (it.r || 1.333) + '">' + p + "</div>" + ((it.ln || {})[p] || []).map(l => '<button type="button" class="plk" data-go="' + l[4] + '" style="left:' + l[0] + "%;top:" + l[1] + "%;width:" + l[2] + "%;height:" + l[3] + '%" aria-label="Sayfa ' + l[4] + '"></button>').join("") + "</div>"
       + '<figcaption class="pn">' + p + " / " + it.n + (hl.has(p) ? ' <b class="hlt">' + (isEst(p) ? "tahmini sayfa" : "soruyla ilgili") + "</b>" : "") + hvBadge(it, p)
       + (opts.noteAdd ? '<button type="button" class="pnb" data-na="' + p + '">' + icon("edit") + "Not ekle</button>" : "") + '</figcaption><div class="pnotes" data-np="' + p + '"></div></figure>';
   }
@@ -1764,6 +1772,7 @@ function mountDoc(el, it, page, opts) {
   figs.forEach(f => io.observe(f));
   const goto = (p, smooth) => { const f = el.querySelector('[data-p="' + Math.min(Math.max(p, 1), it.n) + '"]'); if (f) { loadP(f); el.scrollTo({ top: f.offsetTop - 8, behavior: smooth ? "smooth" : "auto" }); } };
   requestAnimationFrame(() => { goto(page); hlLbl(); });
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = e => { e.stopPropagation(); const f = +b.closest(".pg").dataset.p, t = +b.dataset.go; goto(t); toast("Sayfa " + t, "Listeye dön", () => goto(f), 6000); });
   el.querySelectorAll("[data-hn]").forEach(b => b.onclick = () => {
     const d = +b.dataset.hn, t = d > 0 ? hls.find(x => x > curP) : hls.slice().reverse().find(x => x < curP);
     if (t) { curP = t; goto(t, true); opts.onPage && opts.onPage(t); hlLbl(); } else toast(d > 0 ? "Son işaretli sayfadasın" : "İlk işaretli sayfadasın");
@@ -2178,7 +2187,7 @@ window.MLBridge = function (win) {
 };
 // Çıkmış sorusunun açıklamasındaki "Çıkmışın aslı: <PDF adı>, sayfa N" dokunulabilir olsun
 function cxOrig(q) {
-  const m = q && String(q.e || "").replace(/<[^>]+>/g, " ").match(/Çıkmışın asl[ıi]\s*:\s*([^,]+?),\s*(?:sayfa|s\.)\s*(\d+)(?:\s*·\s*([^\n]+?))?\s*$/m);
+  const m = q && String(q.e || "").replace(/<\/?[a-z!][^>]*>/gi, " ").match(/Çıkmışın asl[ıi]\s*:\s*([^,]+?),\s*(?:sayfa|s\.)\s*(\d+)(?:\s*·\s*([^\n]+?))?\s*$/m);
   if (!m) return "";
   const t = fold(m[1].trim()), d = S.cat.items.find(i => i.k === "cikmis" && fold(i.t) === t) || S.cat.items.find(i => i.k === "cikmis" && fold(i.t).startsWith(t.slice(0, 18)));
   if (!d) return "";
@@ -2509,12 +2518,12 @@ function cardGrade(c, g) {          // g: 0 bilemedim, 1 zorlandım, 2 bildim
   s[c.key] = { b, due: addDays(today(), days), u: Date.now(), n: (e.n || 0) + 1, dk: c.dk };
   csSave(s); cardBadge();
 }
-const cardFold = s => fold(String(s || "").replace(/<[^>]+>/g, " ").replace(/['’]/g, "").toLocaleLowerCase("tr")).replace(/[^a-z0-9]+/g, " ").trim();
+const cardFold = s => fold(String(s || "").replace(/<\/?[a-z!][^>]*>/gi, " ").replace(/['’]/g, "").toLocaleLowerCase("tr")).replace(/[^a-z0-9]+/g, " ").trim();
 function clozeOf(c) {           // [[...]] işaretli yer; yoksa arka yüzün en uzun kelimesi
   const src = c.z || c.b || "";
   let m = /\[\[(.+?)\]\]/.exec(src);
   if (m) return { txt: src.replace(/\[\[(.+?)\]\]/, "§"), ans: m[1], rest: src.replace(/\[\[(.+?)\]\]/g, "$1") };
-  const plain = String(src).replace(/<[^>]+>/g, " ");
+  const plain = String(src).replace(/<\/?[a-z!][^>]*>/gi, " ");
   const w = plain.split(/[\s,.;:()\/]+/).filter(x => x.length >= 4).sort((a, b) => b.length - a.length)[0];
   if (!w) return null;
   return { txt: plain.replace(w, "§"), ans: w, rest: plain };
@@ -3230,7 +3239,7 @@ async function viewMix(q) {
     const k = st.k !== "all" && kurulById(st.k);
     const pn = k && k.no ? Math.min(100, kurulPrep(k.id).nQ) : 0;
     const presets = (pn ? '<button class="card tile preset" id="prova"><span class="big">' + icon("test") + '</span><span class="txt"><b>Kurul ' + k.no + ' provası</b><span class="muted small">'
-      + (pn >= 100 ? "Gerçek biçimde 100 soru, 100 dakika" : "Sınav gibi soru başına 1 dakika; şimdilik " + pn + " soru (gerçeği 100)") + "; dersler ders saatine göre</span></span>" + icon("chev", "chev") + "</button>" : "")
+      + (pn >= 100 ? "Gerçek biçimde 100 soru, 100 dakika" : "Sınav gibi soru başına 1 dakika; şimdilik " + pn + " soru (gerçeği 100)") + "; dersler " + (k.dag ? "gerçek sınavdaki soru sayılarına göre" : "ders saatine göre") + "</span></span>" + icon("chev", "chev") + "</button>" : "")
       + (fin || (F && F.on) ? '<button class="card tile preset" id="finp"><span class="big">' + icon("mix") + '</span><span class="txt"><b>Final denemesi</b><span class="muted small">Bütün kurullardan 100 soru, 100 dakika</span></span>' + icon("chev", "chev") + "</button>" : "");
     main().innerHTML = bar({ title: fin ? "Final denemesi" : "Karma deneme", crumb: "Testlerdeki sorulardan yeni bir deneme" }) + '<div class="page narrow mixp">'
       + (presets ? '<div class="presets">' + presets + "</div>" : "")
@@ -3653,7 +3662,7 @@ function parseQuery(qv) {
   let last = 0, m;
   while ((m = re.exec(qv))) { rest.push(qv.slice(last, m.index)); const w = fold(m[1]).split(/[\s\-–]+/).filter(Boolean); if (w.length) phrases.push(w); last = re.lastIndex; if (!m[2]) break; }
   rest.push(qv.slice(last));
-  const terms = fold(rest.join(" ")).split(/[\s"]+/).filter(x => x.length >= 2);
+  const terms = fold(rest.join(" ")).split(/[\s"]+/).filter(x => x.length >= 2 || /[α-ωΑ-Ω]/.test(x));   // tek harf yalnız Yunan harfiyse (ω, σ, τ)
   const P = phrases.filter(w => w.join("").length >= 2).map(w => new RegExp("(^|[^a-z0-9])(" + w.map(reEsc).join("[ \\-–]+") + ")", "g"));
   // tırnaksız iki-üç kelime yan yana geçiyorsa o sayfa öne çıksın
   const adj = !P.length && terms.length > 1 ? new RegExp("(^|[^a-z0-9])(" + terms.map(reEsc).join("[a-z0-9]*[ \\-–]+") + ")", "g") : null;
@@ -3728,7 +3737,7 @@ function viewSearch(q0) {
     const h = e.target.closest("[data-qi]");
     if (!h) return;
     const it = S.byId[h.dataset.qi], blob = await loadTest(it);
-    if (it.k === "kart") { const c = blob.cards[+h.dataset.qq]; sheet('<p class="muted small">' + esc(it.c) + " · " + esc(c[0]) + '</p><h3 style="font-family:var(--f-ui);font-size:18px">' + c[1] + '</h3><div class="fb ok"><p>' + c[2] + '</p></div><div class="row-btns" style="margin-top:14px"><a class="btn" href="#/c/' + it.id + '" data-close>Kartlara git</a><button class="btn" data-close>Kapat</button></div>'); return; }
+    if (it.k === "kart") { const c0 = blob.cards[+h.dataset.qq], c = Array.isArray(c0) ? c0 : [c0.t, c0.f, c0.b]; sheet('<p class="muted small">' + esc(it.c) + " · " + esc(c[0]) + '</p><h3 style="font-family:var(--f-ui);font-size:18px">' + c[1] + '</h3><div class="fb ok"><p>' + c[2] + '</p></div><div class="row-btns" style="margin-top:14px"><a class="btn" href="#/c/' + it.id + '" data-close>Kartlara git</a><button class="btn" data-close>Kapat</button></div>'); return; }
     const qq = blob.data.find(x => x.id === h.dataset.qq), L = ["A", "B", "C", "D", "E"];
     const sh = sheet('<p class="muted small">' + esc(ct(it.c, it.t)) + " · " + esc(qq.t) + '</p><div class="qcard" style="padding:0">' + qHTML(qq) + '<ul class="opts">' + qq.o.map((o, i) => '<li><div class="opt' + (i === qq.a ? " ok" : " dim") + '"><span class="bub">' + L[i] + "</span><span>" + o + "</span></div></li>").join("")
       + '</ul><div class="fb"><p>' + qq.e + '</p><div class="src">Kaynak: ' + esc(qq.s) + "</div></div>" + slideBtn(blob, qq.id) + '</div><div class="row-btns" style="margin-top:14px"><a class="btn" href="#/t/' + it.id + '" data-close>Teste git</a><button class="btn" data-close>Kapat</button><button class="ml-rep" id="srq">⚑ Hata bildir</button></div>');
