@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.4";
+const VERSION = "2.5.5";
 const CHANGES = [
+  { v: "2.5.5", d: "2026-12-22", l: [
+    "İşlem alanı yazmayı bırakmasın diye çizim kısmı yenilendi (test ve tekrar): alana dokununca sayfa kaymamalı, çizgi yarıda kesilmemeli",
+    "Testte de kalemin yan tuşuna basılı yaklaşınca siliyor (eskiden yalnız tekrarda çalışıyordu)"
+  ] },
   { v: "2.5.4", d: "2026-12-21", l: [
     "Senkron hata verirse artık nedenini de yazıyor (\"GitHub 403\" yerine GitHub'ın açıklaması)",
     "GitHub çok sık eşitleme yüzünden geçici olarak sınırlarsa uygulama bekleyip kendisi yeniden deniyor; eşitleme de biraz daha seyrek yapılıyor"
@@ -237,7 +241,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "4a215f0e74";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "8e3e74f6b6";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2755,15 +2759,15 @@ function scrRv(host, key, q) {
   host.innerHTML = '<div class="scr"><div class="scr-bar"><b>İşlem alanı</b>' + b("pen", "Kalem", scrRU.tool === "pen") + b("er", "Silgi", scrRU.tool === "er") + b("undo", "Geri al") + b("clr", "Temizle")
     + b("fin", "Parmakla da yaz", scrRU.finger) + b("big", scrRU.big ? "Küçült" : "Büyüt") + b("close", "Kapat") + '</div><canvas class="scrc' + (scrRU.big ? " big" : "") + '"></canvas>'
     + '<p class="scr-n">' + (scrRU.finger ? "Parmak da yazıyor; sayfayı alanın dışından kaydır." : "Kalem yazar, parmak sayfayı kaydırır.") + "</p></div>";
-  const cv = host.querySelector("canvas"), ctx = cv.getContext("2d");
-  let W = 0, H = 0, cur = null, er = false, pid = null, pb = false;   // pb: S Pen yan tuşu havada basılı (buttons=1, basınç 0)
+  const cv = host.querySelector("canvas"), ctx = cv.getContext("2d", { willReadFrequently: true }) || cv.getContext("2d");   // yüzey bellekte: ekran kartı yüzeyi düşünce çizgi kaybolmasın
+  let W = 0, H = 0, cur = null, er = false, pid = null, typ = "", kop = false, pb = false;   // pb: S Pen yan tuşu havada basılı (buttons=1, basınç 0)
   const k = () => W / (d.w || W || 1);
   const line = (st, from) => { const f = k(); ctx.strokeStyle = ctx.fillStyle = getComputedStyle(cv).color; ctx.lineCap = ctx.lineJoin = "round";
     if (st.length === 1) { ctx.beginPath(); ctx.arc(st[0][0] * f, st[0][1] * f, 1.5, 0, 7); ctx.fill(); return; }
     for (let i = Math.max(1, from || 1); i < st.length; i++) { const a = st[i - 1], c = st[i]; ctx.lineWidth = (1.3 + 2.4 * c[2] / 100) * Math.max(.6, f); ctx.beginPath(); ctx.moveTo(a[0] * f, a[1] * f); ctx.lineTo(c[0] * f, c[1] * f); ctx.stroke(); } };
   const redraw = () => { ctx.clearRect(0, 0, W, H); d.s.forEach(st => line(st)); };
   const size = () => { const rc = cv.getBoundingClientRect(), r = window.devicePixelRatio || 1; W = rc.width; H = rc.height; if (!W) return; cv.width = Math.round(W * r); cv.height = Math.round(H * r); ctx.setTransform(r, 0, 0, r, 0, 0); if (!d.w) d.w = W; redraw(); };
-  const pos = e => { const rc = cv.getBoundingClientRect(), f = k(); return [Math.round((e.clientX - rc.left) / f * 10) / 10, Math.round((e.clientY - rc.top) / f * 10) / 10, Math.round((e.pressure > 0 ? e.pressure : .5) * 100)]; };
+  const pos = e => { const rc = cv.getBoundingClientRect(), f = k(); return [Math.round((e.clientX - rc.left) / f * 10) / 10, Math.round((e.clientY - rc.top) / f * 10) / 10, Math.round(Math.min(1, e.pressure > 0 ? e.pressure : e.force > 0 ? e.force : .5) * 100)]; };
   const can = e => e.pointerType === "pen" || e.pointerType === "mouse" || scrRU.finger;
   const ta = e => { cv.style.touchAction = (e.pointerType === "pen" || scrRU.finger) ? "none" : "pan-y"; };
   const erase = p => { const R = 12 / k(), n = d.s.length; d.s = d.s.filter(st => !st.some(x => Math.abs(x[0] - p[0]) < R && Math.abs(x[1] - p[1]) < R)); if (d.s.length !== n) redraw(); };
@@ -2773,13 +2777,19 @@ function scrRv(host, key, q) {
   // S Pen yan tuşu yalnız kalem havadayken görünür (buttons=1, basınç 0); ekrana değerken tarayıcıya hiçbir şey gelmez.
   // contextmenu uzun basmadan da gelir, silgiye çevirmek için kullanılamaz.
   cv.addEventListener("contextmenu", e => e.preventDefault());
-  cv.addEventListener("pointerdown", e => { ta(e); if (!can(e) || pid !== null) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) {}
+  cv.addEventListener("pointerdown", e => { typ = e.pointerType; ta(e); if (!can(e) || (pid !== null && e.pointerId !== pid && !e.isPrimary)) return; if (!W) size(); e.preventDefault(); pid = e.pointerId; kop = false; try { cv.setPointerCapture(pid); } catch (_) {}
     er = scrRU.tool === "er" || (e.pointerType === "pen" && (pb || (e.buttons & 34) !== 0 || e.button === 2)) || e.button === 5; pb = false; const p = pos(e); if (er) erase(p); else { cur = [p]; d.s.push(cur); line(cur); } });
   cv.addEventListener("pointermove", e => { if (e.pointerId !== pid) { if (pid === null) { ta(e); hov(e); } return; } e.preventDefault();
     if (!er && e.pointerType === "pen" && (e.buttons & 34)) { er = true; if (cur && cur.length < 3) { d.s.pop(); redraw(); } cur = null; }
     const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; (evs.length ? evs : [e]).forEach(ev => { const p = pos(ev); if (er) erase(p); else if (cur) { cur.push(p); line(cur, cur.length - 1); } }); });
-  const end = e => { if (e.pointerId !== pid) return; pid = null; cur = null; er = false; };
-  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  const end = () => { pid = null; kop = false; cur = null; er = false; };
+  cv.addEventListener("pointerup", e => { if (e.pointerId === pid) end(); });
+  // tarayıcı dokunuşu kaydırmaya çevirirse çizgi dokunma olaylarıyla sürer (motordaki scrMount1 ile aynı)
+  cv.addEventListener("pointercancel", e => { if (e.pointerId === pid) { pid = null; kop = true; } });
+  const tut = e => { if ((typ === "pen" || scrRU.finger) && e.cancelable) e.preventDefault(); };
+  cv.addEventListener("touchstart", tut, { passive: false });
+  cv.addEventListener("touchmove", e => { tut(e); if (!kop || !e.touches[0]) return; const p = pos(e.touches[0]); if (er) erase(p); else if (cur) { cur.push(p); line(cur, cur.length - 1); } }, { passive: false });
+  ["touchend", "touchcancel"].forEach(t => cv.addEventListener(t, () => { if (kop) end(); }));
   host.querySelectorAll(".stb").forEach(x => x.onclick = () => { const t = x.dataset.t;
     if (t === "pen" || t === "er") scrRU.tool = t; else if (t === "undo") d.s.pop(); else if (t === "clr") d.s = []; else if (t === "fin") scrRU.finger = !scrRU.finger;
     else if (t === "big") scrRU.big = !scrRU.big; else if (t === "close") scrRU.open[key] = false;

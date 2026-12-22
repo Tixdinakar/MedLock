@@ -287,12 +287,24 @@ function scrHTML(id){
     + '<p class="scr-n">' + (scrUI.finger ? "Parmak da yazıyor; sayfayı alanın dışından kaydır." : "Kalem yazar, parmak sayfayı kaydırır. Kalemin silgi tuşu da siler.") + ' Çizimler bu test açıkken her soruda ayrı durur.</p></div>';
 }
 function scrMount(){
+  try{ scrMount1(); }
+  catch(err){   // 2.5.5: bozuk kayıt alanı kilitlemesin: o sorunun çizimini sıfırla, bir kez daha kur
+    scrLog("kurulamadı: " + (err && err.message));
+    try{ if(S.run) delete SCR[S.run.ids[S.run.cur]]; scrMount1(); }catch(_){}
+  }
+}
+let scrLg = 0;
+function scrLog(m){ try{ if(scrLg++ > 2) return; const L = JSON.parse(localStorage.getItem("ml.errs") || "[]"); L.push({ at:Date.now(), m:"İşlem alanı " + m, h:"test", v:"2.5.5" }); localStorage.setItem("ml.errs", JSON.stringify(L.slice(-25))); }catch(_){} }
+function scrMount1(){
   if(scrRO){ scrRO.disconnect(); scrRO = null; }
   const cv = document.getElementById("scrc"); if(!cv || !S.run) return;
   const id = S.run.ids[S.run.cur];
-  const d = SCR[id] || (SCR[id] = { w:0, s:[] });
-  const ctx = cv.getContext("2d");
-  let W = 0, H = 0, cur = null, erasing = false, pid = null, penBtn = false;
+  let d = SCR[id]; if(!d || !Array.isArray(d.s)) d = SCR[id] = { w:0, s:[] };
+  d.s = d.s.filter(st => Array.isArray(st) && st.length && st.every(q => q && isFinite(q[0]) && isFinite(q[1])));
+  if(!(d.w > 50)) d.w = 0;
+  // willReadFrequently: yüzey ekran kartında değil bellekte durur; tablette ekran kartı yüzeyi düşünce çizgi görünmez kalıyordu
+  const ctx = cv.getContext("2d", { willReadFrequently:true }) || cv.getContext("2d");
+  let W = 0, H = 0, cur = null, erasing = false, pid = null, penBtn = false, typ = "", kop = null;
   const k = () => W / (d.w || W || 1);
   const ink = () => getComputedStyle(cv).color;
   const line = (st, from) => {
@@ -313,18 +325,22 @@ function scrMount(){
     if(!d.w) d.w = W;
     draw();
   };
-  const pos = e => { const rc = cv.getBoundingClientRect(), f = k(); return [Math.round((e.clientX - rc.left) / f * 10) / 10, Math.round((e.clientY - rc.top) / f * 10) / 10, Math.round((e.pressure > 0 ? e.pressure : .5) * 100)]; };
+  const pos = e => { const rc = cv.getBoundingClientRect(), f = k(), pr = e.pressure > 0 ? e.pressure : e.force > 0 ? e.force : .5; return [Math.round((e.clientX - rc.left) / f * 10) / 10, Math.round((e.clientY - rc.top) / f * 10) / 10, Math.round(Math.min(1, pr) * 100)]; };
   const canDraw = e => e.pointerType === "pen" || e.pointerType === "mouse" || scrUI.finger;
-  const setTA = e => { cv.style.touchAction = (e.pointerType === "pen" || scrUI.finger) ? "none" : "pan-y"; };
+  const setTA = e => { const v = (e.pointerType === "pen" || scrUI.finger) ? "none" : "pan-y"; if(cv.style.touchAction !== v) cv.style.touchAction = v; };
   const eraseAt = p => { const R = 12 / k(), n = d.s.length; d.s = d.s.filter(st => !st.some(q => Math.abs(q[0] - p[0]) < R && Math.abs(q[1] - p[1]) < R)); if(d.s.length !== n) draw(); };
+  const koy = p => { if(erasing) eraseAt(p); else if(cur){ cur.push(p); line(cur, cur.length - 1); } };
+  const penHover = e => { if(e.pointerType === "pen" && pid === null) penBtn = !e.pressure && (e.buttons & 1) === 1; };
   cv.style.touchAction = scrUI.finger ? "none" : "pan-y";
   cv.addEventListener("pointerover", e => { setTA(e); penHover(e); });
-  const penHover = e => { if(e.pointerType === "pen" && pid === null) penBtn = !e.pressure && (e.buttons & 1) === 1; };
   cv.addEventListener("contextmenu", e => e.preventDefault());
+  cv.addEventListener("contextrestored", () => size());
   cv.addEventListener("pointerdown", e => {
-    setTA(e);
-    if(!canDraw(e) || pid !== null) return;
-    e.preventDefault(); pid = e.pointerId; try{ cv.setPointerCapture(pid); }catch(_){}
+    typ = e.pointerType; setTA(e);
+    if(!canDraw(e)) return;
+    if(pid !== null && e.pointerId !== pid && !e.isPrimary) return;   // ikinci parmak; takılı kalmış eski dokunuş ise yenisi devralır
+    if(!W) size();
+    e.preventDefault(); pid = e.pointerId; kop = null; try{ cv.setPointerCapture(pid); }catch(_){}
     erasing = scrUI.tool === "er" || (e.pointerType === "pen" && (penBtn || (e.buttons & 34) !== 0 || e.button === 2)) || e.button === 5; penBtn = false;
     const p = pos(e);
     if(erasing) eraseAt(p); else { cur = [p]; d.s.push(cur); line(cur); }
@@ -334,14 +350,22 @@ function scrMount(){
     e.preventDefault();
     if(!erasing && e.pointerType === "pen" && (e.buttons & 34)){ erasing = true; if(cur && cur.length < 3){ d.s.splice(d.s.indexOf(cur), 1); draw(); } cur = null; }
     const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
-    (evs.length ? evs : [e]).forEach(ev => { const p = pos(ev); if(erasing) eraseAt(p); else if(cur){ cur.push(p); line(cur, cur.length - 1); } });
+    (evs.length ? evs : [e]).forEach(ev => koy(pos(ev)));
   });
-  const end = e => { if(e.pointerId !== pid) return; pid = null; scrSave(); cur = null; erasing = false; };
-  cv.addEventListener("pointerup", end);
-  cv.addEventListener("pointercancel", e => { if(e.pointerId === pid && cur && cur.length < 3){ d.s.splice(d.s.indexOf(cur), 1); draw(); } end(e); });
+  const end = () => { pid = null; kop = null; scrSave(); cur = null; erasing = false; };
+  cv.addEventListener("pointerup", e => { if(e.pointerId === pid) end(); });
+  // tarayıcı dokunuşu kaydırmaya çevirip işaretçiyi keserse çizgi silinmez, dokunma olaylarıyla sürer
+  cv.addEventListener("pointercancel", e => { if(e.pointerId !== pid) return; pid = null; kop = 1; scrSave(); scrLog("dokunuş kesildi (" + e.pointerType + ")"); });
+  const tut = e => { if((typ === "pen" || scrUI.finger) && e.cancelable) e.preventDefault(); };
+  cv.addEventListener("touchstart", tut, { passive:false });
+  cv.addEventListener("touchmove", e => { tut(e); if(kop && e.touches[0]) koy(pos(e.touches[0])); }, { passive:false });
+  ["touchend", "touchcancel"].forEach(t => cv.addEventListener(t, () => { if(kop) end(); }));
+  cv._scr = 1;
   size();
   if(window.ResizeObserver){ scrRO = new ResizeObserver(() => { if(!cv.isConnected) return; const rc = cv.getBoundingClientRect(); if(Math.abs(rc.width - W) > 1 || Math.abs(rc.height - H) > 1) size(); }); scrRO.observe(cv); }
 }
+// alan bir şekilde kurulmadan kaldıysa ilk dokunuşta (ya da kalem yaklaşınca) kur
+["pointerover", "pointerdown"].forEach(t => document.addEventListener(t, e => { if(e.target && e.target.id === "scrc" && !e.target._scr) scrMount(); }, true));
 function unsHTML(r, id){"""),
     (r"""+ fb + '</div></article>'
     + nav + confirm""",
@@ -475,6 +499,11 @@ def apply_patches(s, strict=True):
     for a, b in PATCHES:
         if b in s:
             continue
+        # sonucu sonraki yamalarla değişmiş ekleme yaması yeniden uygulanmasın (2.5.5: motorda üst üste kopyalar birikmişti)
+        if not strict and a in b:
+            ek = max(b.replace(a, "", 1).split("\n"), key=len)
+            if len(ek) > 25 and ek in s:
+                continue
         if s.count(a) != 1:
             if strict:
                 sys.exit("yama uygulanamadı: " + a[:70])
