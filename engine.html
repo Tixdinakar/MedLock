@@ -180,6 +180,21 @@ legend{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:upperca
 .fb.ok h4{color:var(--ok)}
 .fb.bad h4{color:var(--bad)}
 .fb p{margin:0}
+/* 2.6: hesap sorusunda adım adım çözüm */
+.cz{display:grid;grid-template-columns:fit-content(34%) minmax(0,1fr);margin:8px 0 10px;padding:2px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.cr{display:contents}
+.cr>i,.cr>b{padding:9px 0;border-top:1px solid var(--line);font-style:normal}
+.cr:first-child>i,.cr:first-child>b{border-top:0}
+.cr>i{padding-right:16px;color:var(--muted);font-size:.86em;line-height:1.35;display:flex;align-items:center}
+.cr>b{font-weight:500;line-height:1.6}
+.cr.son>b{font-weight:700;color:var(--ok)}
+.cz br,.cn br,.ct br,.ck br,.kr u{display:none}
+.cn,.ct,.ck{display:block}
+.ct{margin-bottom:8px;padding-left:10px;border-left:3px solid var(--bad)}
+.ck{margin-top:8px;font-size:.84em;color:var(--muted)}
+.kr{display:inline-grid;vertical-align:middle;text-align:center;line-height:1.3;margin:2px .2em}
+.kr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .35em .1em}
+.kr>span:last-child{padding:.1em .35em 0}
 .fb .src{margin-top:8px;font-size:12.5px;color:var(--muted)}
 .hint{font-size:12.5px;color:var(--muted);margin:12px 0 0}
 .qnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
@@ -454,6 +469,8 @@ let sheetOpen = false;
 /* ---------- helpers ---------- */
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const plain = s => String(s).replace(/<\/?[a-z!][^>]*>/gi, "");
+// 2.6: açıklamadaki şıkka özel tuzaklardan (.ct) yalnız işaretlenen yanlış şıkkınki kalır; boş bırakıldıysa ilki, doğruysa hiçbiri
+function exE(e, o, ok){ let n = 0; return String(e || "").replace(/<span class="ct" data-o="(\d)">[\s\S]*?<\/span>/g, (m, i) => ok ? "" : o == null || o < 0 ? (n++ ? "" : m) : +i === +o ? m : ""); }
 const num = n => n.toLocaleString("tr-TR", { maximumFractionDigits:2 });
 const pct = (a, b) => b ? "%" + num(Math.round(a / b * 1000) / 10) : "%0";
 const CC = c => (COURSES[c] || { k:"k0" }).k;
@@ -752,7 +769,7 @@ function quizHTML(){
   if(rev){
     const st = status(r, id);
     const title = st === "ok" ? "Doğru." : st === "bad" ? "Yanlış. Doğru cevap: " + L[q.a] : "Boş bıraktın. Doğru cevap: " + L[q.a];
-    fb = '<div class="fb ' + (st === "ok" ? "ok" : st === "bad" ? "bad" : "") + '" role="status"><h4>' + title + '</h4><p>' + q.e + '</p><div class="src">Kaynak: ' + esc(q.s) + '</div>' + (window.ML ? ML.btn(q.id) : '') + (window.ML && ML.rep ? ML.rep(q.id) : '') + (window.ML && ML.guess && st === "ok" ? ML.guess(q.id) : '') + '</div>';
+    fb = '<div class="fb ' + (st === "ok" ? "ok" : st === "bad" ? "bad" : "") + '" role="status"><h4>' + title + '</h4><p>' + exE(q.e, a, st === "ok") + '</p><div class="src">Kaynak: ' + esc(q.s) + '</div>' + (window.ML ? ML.btn(q.id) : '') + (window.ML && ML.rep ? ML.rep(q.id) : '') + (window.ML && ML.guess && st === "ok" ? ML.guess(q.id) : '') + '</div>';
   } else if(r.mode !== "study"){
     fb = '<p class="hint">İşaretini değiştirmek için başka bir şıkka, silmek için aynı şıkka dokun.</p>';
   }

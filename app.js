@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.9";
+const VERSION = "2.6";
 const CHANGES = [
+  { v: "2.6", d: "2026-12-22", l: [
+    "Hesap sorularının açıklaması artık paragraf değil: formül, yerine koyma ve sonuç alt alta, adım adım",
+    "Yanlış yaptığında yalnız senin seçtiğin şıkka nereden varıldığı yazıyor (ör. “10 çıktıysa ikiye bölmeyi unutmuşsun”)"
+  ] },
   { v: "2.5.9", d: "2026-12-22", l: [
     "Ana sayfadaki “Hazırlan” penceresinde Sınav Sabahı Notu, Formüller ve Vurgulu Yerler de var",
     "Test sonucundaki “Test nasıldı?” kutusuna “Gizle” düğmesi geldi. Gizlersen sonraki testlerde de kapalı gelir, “Göster” ile açarsın"
@@ -260,12 +264,14 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "7c9d33956c";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "ad2ea3cef0";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const strip = s => String(s || "").replace(/<\/?[a-z!][^>]*>/gi, " ").replace(/\s+/g, " ").trim();
+// 2.6: hesap sorusunun açıklamasındaki şıkka özel tuzaklardan (.ct) yalnız işaretlenen yanlış şıkkınki kalır (motordaki exE'nin aynısı; o = sorunun asıl şık sırası)
+const exE = (e, o, ok) => { let n = 0; return String(e || "").replace(/<span class="ct" data-o="(\d)">[\s\S]*?<\/span>/g, (m, i) => ok ? "" : o == null || o < 0 ? (n++ ? "" : m) : +i === +o ? m : ""); };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -2920,7 +2926,7 @@ async function viewSession(q) {
       $$(".rvt", box).forEach(x => x.remove()); $$(".rvrow", box).forEach(x => x.classList.remove("hast"));
       const pre = $(".rvpre", box); if (pre) pre.innerHTML = '<button class="btn primary" id="nx">Sonraki</button>';
       $$(".opt", box).forEach((x, j) => { x.disabled = true; if (j === ca) x.classList.add("ok"); else if (j === i) x.classList.add("bad"); else x.classList.add("dim"); });
-      $("#fbx").innerHTML = '<div class="fb ' + (ok ? "ok" : "bad") + '"><h4>' + (ok ? (unsure ? "Doğru, ama bir şıktan emin değildin: yarın yeniden sorulacak." : "Doğru.") : (i < 0 ? "Doğru cevap: " : "Yanlış. Doğru cevap: ") + L[ca]) + "</h4><p>" + qq.e + '</p><div class="src">Kaynak: ' + esc(qq.s) + "</div></div>"
+      $("#fbx").innerHTML = '<div class="fb ' + (ok ? "ok" : "bad") + '"><h4>' + (ok ? (unsure ? "Doğru, ama bir şıktan emin değildin: yarın yeniden sorulacak." : "Doğru.") : (i < 0 ? "Doğru cevap: " : "Yanlış. Doğru cevap: ") + L[ca]) + "</h4><p>" + exE(qq.e, i < 0 ? -1 : ord[i], ok) + '</p><div class="src">Kaynak: ' + esc(qq.s) + "</div></div>"
         + slideBtn(blob, qid) + '<div class="qnav"><button class="ml-rep" id="rqb">⚑ Hata bildir</button>' + (ok ? '<button class="btn ghost" id="gss" title="Doğru ama emin değildim: yarın yeniden sorulsun">Tahmin ettim</button>' : "") + '</div>';
       $("#rqb").onclick = () => reportSheet({ tid, qid, t: it.t, c: it.c, no: blob.data.findIndex(x => x.id === qid) + 1, q: strip(qq.q) });
       gradeOnly(ok, { t: qq.t, c: it.c });
@@ -3749,7 +3755,7 @@ function viewSearch(q0) {
     if (it.k === "kart") { const c0 = blob.cards[+h.dataset.qq], c = Array.isArray(c0) ? c0 : [c0.t, c0.f, c0.b]; sheet('<p class="muted small">' + esc(it.c) + " · " + esc(c[0]) + '</p><h3 style="font-family:var(--f-ui);font-size:18px">' + c[1] + '</h3><div class="fb ok"><p>' + c[2] + '</p></div><div class="row-btns" style="margin-top:14px"><a class="btn" href="#/c/' + it.id + '" data-close>Kartlara git</a><button class="btn" data-close>Kapat</button></div>'); return; }
     const qq = blob.data.find(x => x.id === h.dataset.qq), L = ["A", "B", "C", "D", "E"];
     const sh = sheet('<p class="muted small">' + esc(ct(it.c, it.t)) + " · " + esc(qq.t) + '</p><div class="qcard" style="padding:0">' + qHTML(qq) + '<ul class="opts">' + qq.o.map((o, i) => '<li><div class="opt' + (i === qq.a ? " ok" : " dim") + '"><span class="bub">' + L[i] + "</span><span>" + o + "</span></div></li>").join("")
-      + '</ul><div class="fb"><p>' + qq.e + '</p><div class="src">Kaynak: ' + esc(qq.s) + "</div></div>" + slideBtn(blob, qq.id) + '</div><div class="row-btns" style="margin-top:14px"><a class="btn" href="#/t/' + it.id + '" data-close>Teste git</a><button class="btn" data-close>Kapat</button><button class="ml-rep" id="srq">⚑ Hata bildir</button></div>');
+      + '</ul><div class="fb"><p>' + exE(qq.e, null, true) + '</p><div class="src">Kaynak: ' + esc(qq.s) + "</div></div>" + slideBtn(blob, qq.id) + '</div><div class="row-btns" style="margin-top:14px"><a class="btn" href="#/t/' + it.id + '" data-close>Teste git</a><button class="btn" data-close>Kapat</button><button class="ml-rep" id="srq">⚑ Hata bildir</button></div>');
     $("#srq", sh).onclick = () => { sh.close(); reportSheet({ tid: it.id, qid: qq.id, t: it.t, c: it.c, no: blob.data.findIndex(x => x.id === qq.id) + 1, q: strip(qq.q) }); };
   });
   run();

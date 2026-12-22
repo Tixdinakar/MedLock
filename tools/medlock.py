@@ -569,9 +569,52 @@ def norm_question(q):
     return q
 
 
+KESIR_RE = re.compile(r"\{([^{}|]+)\|([^{}|]+)\}")
+
+
+def bagla(s):
+    """Sayı birimiyle, "=" sonucuyla aynı satırda kalsın (telefonda "10 / cm" ya da satır sonunda "=" oluyordu)."""
+    s = re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "\u00a0", s)
+    s = re.sub(r"(?<=[\d⁰¹²³⁴⁵⁶⁷⁸⁹]) (?=(?:[a-zA-ZµμΩ°%]{1,4}(?:[/·²³⁻¹('’]|[\s.,;)<}|]|$)|nokta|hasta|ATP|sınıf|derece))", "\u00a0", s)
+    s = re.sub(r"(?<=\d) / (?=\d)", "\u00a0/\u00a0", s)
+    s = re.sub(r"(?<= [×+−]) (?=[\d(])", "\u00a0", s)          # satır, işlem işaretinden önce bölünsün
+    s = re.sub(r"(?:(?<=[=≈]) )?\bbinde (?=\d)", lambda m: m[0].replace(" ", "\u00a0"), s)
+    return re.sub(r"(?<=[=≈]) (?=[−+(]?[\d%])", "\u00a0", s)
+
+
+def kesir(s):
+    """{pay|payda} → alt alta kesir (.kr); çizgi ve parantez <u> içinde, uygulamada gizli, düz metinde görünür."""
+    par = lambda x: f"<u>(</u>{x}<u>)</u>" if re.search(r"\s[+−×·/÷]\s", x) else x
+    return KESIR_RE.sub(lambda m: f'<span class="kr"><span>{par(m[1].strip())}</span><u> / </u><span>{par(m[2].strip())}</span></span>', bagla(s))
+
+
+def coz(q):
+    """Hesap sorusunun açıklaması (2.6, 22 Ara: Buğra "paragrafın içinde hesabı okumak yoruyor" dedi). Soru JSON'unda e yerine:
+      cz: [[etiket, işlem], …]   alt alta adımlar, son satır sonuç (yeşil; "I doğru" gibi öncül satırları hariç); {pay|payda} alt alta kesir olur
+      ct: {"0": "tuzak", …}      şık sırasına (0–4) göre tuzak; uygulamada yalnız o yanlış şıkkı seçene görünür (içinde <span> yok)
+      cn: kısa neden (1–2 cümle) · ck: küçük yazıyla kaynak/hoca notu
+    Hepsi e'ye çevrilir, alanlar silinir. Eski arayüzde de satır satır okunsun diye her parça <br> ile biter (yenisinde gizli)."""
+    if not q.get("cz"):
+        return q
+    n = len(q["cz"])
+    e = '<span class="cz">' + "".join(
+        f'<span class="cr{" son" if i == n - 1 and not re.match(r"[IVX]+ (doğru|yanlış)", a) else ""}"><i><span>{a}</span></i> <b>{kesir(b)}</b><br></span>' for i, (a, b) in enumerate(q["cz"])) + "</span>"
+    for k, t in sorted((q.get("ct") or {}).items(), key=lambda x: int(x[0])):
+        assert 0 <= int(k) < len(q["o"]) and int(k) != q["a"] and "<span" not in t, (q["id"], k)
+        e += f'<span class="ct" data-o="{int(k)}">{bagla(t)}<br></span>'
+    if q.get("cn"):
+        e += f'<span class="cn">{kesir(q["cn"])}<br></span>'
+    if q.get("ck"):
+        e += f'<span class="ck">{bagla(q["ck"])}<br></span>'
+    for k in ("cz", "ct", "cn", "ck"):
+        q.pop(k, None)
+    q["e"] = e
+    return q
+
+
 def write_test(V, it, blob):
     for q in blob.get("data", []):
-        norm_question(q)
+        norm_question(coz(q))
     V.put_json(f"d/{it['x']}", blob)
     raw = json.dumps(blob, ensure_ascii=False, sort_keys=True).encode()
     it["v"] = hashlib.sha256(raw).hexdigest()[:8]
@@ -641,13 +684,46 @@ def qtext(q):
     o = q.get("o") or []
     a = q.get("a")
     good = o[a] if isinstance(a, int) and 0 <= a < len(o) else ""
-    return " ".join(str(x) for x in [q.get("q", ""), good, q.get("e", "")])
+    return " ".join(strip_html(str(x)) for x in [q.get("q", ""), good, q.get("e", "")])
 
 
 TITLE_ALIASES = {}  # normalised test-source title -> doc id (filled from catalog "alias" fields)
 
 
+NB_ALAN = ("p", "q", "q2", "l", "o", "a", "e", "s")
+
+
+def nb_esitle(V):
+    """Hazır denemelerdeki (nb:1) soru kopyaları asıl testteki soruyla aynı kalsın (konu adı t testin kendisinindir).
+    22 Ara: çıkmışlardaki slayt no ve açıklama düzeltmeleri bu kopyalara geçmemişti."""
+    asil, n = {}, 0
+    for it in V.cat["items"]:
+        if it["k"] == "test" and not it.get("nb"):
+            for q in V.get_json(f"d/{it['x']}")["data"]:
+                asil[q["id"]] = q
+    for it in V.cat["items"]:
+        if it["k"] != "test" or not it.get("nb"):
+            continue
+        b = V.get_json(f"d/{it['x']}")
+        eski = n
+        for q in b["data"]:
+            o = asil.get(q["id"])
+            for f in NB_ALAN if o else ():
+                if q.get(f) != o.get(f):
+                    if o.get(f) is None:
+                        q.pop(f, None)
+                    else:
+                        q[f] = o[f]
+                    n += 1
+        if n > eski:
+            write_test(V, it, b)
+    return n
+
+
 def compute_refs(V, verbose=False):
+    n = nb_esitle(V)
+    if n:
+        print("hazır denemelerde asıl soruya eşitlenen alan:", n)
     docs = [it for it in V.cat["items"] if it["k"] in ("slayt", "not", "ozet", "cikmis", "soru")]
     by_title = {}
     for it in docs:

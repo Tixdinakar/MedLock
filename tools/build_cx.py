@@ -89,6 +89,8 @@ for n, q in enumerate(qs, 1):
     if q.get("drop"):
         dropped += 1
         continue
+    adim = bool(q.get("cz"))          # hesap sorusu: adımlı açıklama (medlock.coz), slayt alıntısı konmaz
+    q = M.coz(dict(q))
     good = q["o"][q["a"]]
     query = " ".join([strip(q["q"]), strip(" ".join(q.get("l", []))), strip(good), strip(good)])
     order, sc = sim.rank(query)
@@ -100,7 +102,7 @@ for n, q in enumerate(qs, 1):
     else:
         best = order[0]
     d, pg, text = pages[best]
-    quote = "" if q.get("quote") == "-" else q.get("quote") or best_sentence(text, query)   # "-": alıntı yok
+    quote = "" if adim or q.get("quote") == "-" else q.get("quote") or best_sentence(text, query)   # "-": alıntı yok
     ok = not q.get("nos") and ((bool(quote) and (sc[best] >= 0.15 or bool(q.get("sp")))) or (KUR != "k1" and bool(q.get("sd"))))
     if ok:
         unit = "slayt" if d["k"] == "slayt" else "sayfa"
@@ -118,8 +120,8 @@ for n, q in enumerate(qs, 1):
     elif not ok:
         e += " <i>Bu sorunun karşılığı ders slaytlarında bulunamadı; konu henüz işlenmemiş olabilir.</i>"
     if q.get("yer"):
-        e += f"<br><small>Çıkmış: {q['yer']}" + (f" · çıkmışlarda {q['kez']} kez soruldu" if q.get("kez", 1) > 1 else "") + "</small>"
-    e += f"<br><small>Çıkmışın aslı: {src['t']}, sayfa {q['pg']}" + (f" · {q['loc']}" if q.get("loc") else "") + "</small>"  # loc: sayfadaki yeri (hoca, soru no)
+        e += ("" if adim else "<br>") + f"<small>Çıkmış: {q['yer']}" + (f" · çıkmışlarda {q['kez']} kez soruldu" if q.get("kez", 1) > 1 else "") + "</small>"
+    e += ("" if adim and not q.get("yer") else "<br>") + f"<small>Çıkmışın aslı: {src['t']}, sayfa {q['pg']}" + (f" · {q['loc']}" if q.get("loc") else "") + "</small>"  # loc: sayfadaki yeri (hoca, soru no)
     item = {"id": f"{code}cx-{n:03d}", "c": sp["code"], "t": q["t"], "q": q["q"], "p": q.get("p"), "l": q.get("l"),
             "e": e, "s": s, "o": q["o"], "a": q["a"]}
     if q.get("q2"):

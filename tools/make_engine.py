@@ -506,6 +506,34 @@ PATCHES += [
 ]
 
 
+# 2.6 (22 Ara, Buğra: "işlem sorularında açıklamayı okumayı denemek yoruyor"): hesap adımları alt alta (.cz, medlock.coz üretir),
+# şıkka özel tuzak (.ct data-o) yalnız o yanlış şık işaretlendiyse görünür. app.css ve app.js'te aynısı var (tekrar ekranı).
+COZ_CSS = """
+/* 2.6: hesap sorusunda adım adım çözüm */
+.cz{display:grid;grid-template-columns:fit-content(34%) minmax(0,1fr);margin:8px 0 10px;padding:2px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.cr{display:contents}
+.cr>i,.cr>b{padding:9px 0;border-top:1px solid var(--line);font-style:normal}
+.cr:first-child>i,.cr:first-child>b{border-top:0}
+.cr>i{padding-right:16px;color:var(--muted);font-size:.86em;line-height:1.35;display:flex;align-items:center}
+.cr>b{font-weight:500;line-height:1.6}
+.cr.son>b{font-weight:700;color:var(--ok)}
+.cz br,.cn br,.ct br,.ck br,.kr u{display:none}
+.cn,.ct,.ck{display:block}
+.ct{margin-bottom:8px;padding-left:10px;border-left:3px solid var(--bad)}
+.ck{margin-top:8px;font-size:.84em;color:var(--muted)}
+.kr{display:inline-grid;vertical-align:middle;text-align:center;line-height:1.3;margin:2px .2em}
+.kr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .35em .1em}
+.kr>span:last-child{padding:.1em .35em 0}"""
+PATCHES += [
+    ("\n.fb p{margin:0}", "\n.fb p{margin:0}" + COZ_CSS),
+    ("const plain = s => String(s).replace(/<\\/?[a-z!][^>]*>/gi, \"\");",
+     "const plain = s => String(s).replace(/<\\/?[a-z!][^>]*>/gi, \"\");\n"
+     "// 2.6: açıklamadaki şıkka özel tuzaklardan (.ct) yalnız işaretlenen yanlış şıkkınki kalır; boş bırakıldıysa ilki, doğruysa hiçbiri\n"
+     "function exE(e, o, ok){ let n = 0; return String(e || \"\").replace(/<span class=\"ct\" data-o=\"(\\d)\">[\\s\\S]*?<\\/span>/g, (m, i) => ok ? \"\" : o == null || o < 0 ? (n++ ? \"\" : m) : +i === +o ? m : \"\"); }"),
+    ("""'</h4><p>' + q.e + '</p>""", """'</h4><p>' + exE(q.e, a, st === "ok") + '</p>"""),
+]
+
+
 def apply_patches(s, strict=True):
     for a, b in PATCHES:
         if b in s:
