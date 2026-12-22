@@ -69,7 +69,7 @@ def topic_idx(t):
 
 
 def strip(s):
-    return re.sub(r"<[^>]+>", "", s)
+    return re.sub(r"</?[A-Za-z!][^>]*>", "", s)
 
 
 def best_sentence(text, query):

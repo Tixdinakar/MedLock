@@ -8,7 +8,7 @@ import medlock as M
 
 STOP = set("ve ile bir bu şu o da de mi mı mu mü için gibi olan olarak hangisi hangisidir aşağıdakilerden aşağıdaki yanlıştır doğrudur değildir en çok daha veya ya ise ki ne nedir hangi olur olması olduğu olduğunu göre tarafından üzerinde arasında ilgili sonucu durumda değil ifade ifadelerden".split())
 def norm(s):
-    s = re.sub(r"<[^>]+>", " ", s or "").replace("İ", "i").replace("I", "ı").lower()
+    s = re.sub(r"</?[A-Za-z!][^>]*>", " ", s or "").replace("İ", "i").replace("I", "ı").lower()
     return [w[:7] for w in re.findall(r"[a-zçğıöşü0-9]+", s) if len(w) > 2 and w not in STOP]
 
 def main():

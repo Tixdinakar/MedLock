@@ -495,6 +495,13 @@ PATCHES += [
 ]
 
 
+# 2.5.8 (22 Ara): "ΔH < 0 ve ΔS > 0" etiket sanılıp listelerde siliniyordu
+PATCHES += [
+    ("const plain = s => String(s).replace(/<[^>]+>/g, \"\");",
+     "const plain = s => String(s).replace(/<\\/?[a-z!][^>]*>/gi, \"\");"),
+]
+
+
 def apply_patches(s, strict=True):
     for a, b in PATCHES:
         if b in s:

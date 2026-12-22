@@ -643,7 +643,7 @@ def compute_refs(V, verbose=False):
 
 # ---------- search index ----------
 def strip_html(s):
-    return " ".join(re.sub(r"<[^>]+>", " ", s or "").split())
+    return " ".join(re.sub(r"</?[A-Za-z!][^>]*>", " ", s or "").split())
 
 
 def build_index(V):
