@@ -173,8 +173,8 @@ Bir dersin akışı:
 6. `lede`'deki soru sayılarını düzelt, `test-load`, çıkmış değiştiyse `build_cx.py <kod> --src`, `check`, commit, push. Şifresiz scratchpad dosyalarını sil.
 7. Buğra'ya kısa sonuç: test başına önce/sonra soru sayısı, kaç çevrildi/düzeltildi, bilerek bırakılanlar. Ayrıntılı rapor belgesi istemiyor.
 
-## Jarvis yol haritası (22 Ara, Buğra; yalnız plan, onaysız başlanmaz)
-Amaç (Buğra'nın sözü): Claude'un yanında çalışan, MedLock'un içinde anlık yardım eden ve Claude'a rapor veren "jarvis"; "saha elemanı". Claude merkez: içerik, düzeltme, uygulama. Jarvis saha: yalnız kişiye yardım, kodlama yok. Uzun süreli, cilalanarak eklenir; K2 sınavından (25.12) önce uygulamaya dokunma. Her aşamaya başlamadan Buğra'ya sor.
+## Saha yardımcısı yol haritası (22 Ara, Buğra; yalnız plan, onaysız başlanmaz; modülün adı henüz yok, "jarvis" yalnız benzetmeydi, ad olarak kullanma)
+Amaç (Buğra'nın sözü): Claude'un yanında çalışan, MedLock'un içinde anlık yardım eden ve Claude'a rapor veren bir yardımcı; "saha elemanı". Claude merkez: içerik, düzeltme, uygulama. Yardımcı saha: yalnız kişiye yardım, kodlama yok. Uzun süreli, cilalanarak eklenir; K2 sınavından (25.12) önce uygulamaya dokunma. Her aşamaya başlamadan Buğra'ya sor.
 Buğra'nın istedikleri:
 - A. Bana açıkla: çözdüğü soruyu açıklamadan sonra anlamadıysa o an çağırır; işaretlediği şık, doğru şık ve (doğru yapsa bile) elediği ✕ ve ? koyduğu şıklar (`r.om`) üzerinden kişiye özel anlatım.
 - B. Koç: hareketlerini, testlerini, durumunu izleyip değerlendirir. Hesap yapay zekâsız takip katmanında, yorum yapay zekâda.
