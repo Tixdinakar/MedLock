@@ -774,6 +774,7 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 .today .trow.exam .tx{flex:1;min-width:0}
 .xbtns{display:grid;gap:8px;margin-top:8px}
 .xbtns .btn{justify-content:flex-start}
+.xbtns .btn small{margin-left:auto;font-weight:500;white-space:nowrap}
 .course .pbar{max-width:220px;margin-top:5px}
 /* 1.12: Kütüphane'de kurullar sırayla, ortak dersler tam genişlikte */
 .kgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}

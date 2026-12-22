@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.8";
+const VERSION = "2.5.9";
 const CHANGES = [
+  { v: "2.5.9", d: "2026-12-22", l: [
+    "Ana sayfadaki “Hazırlan” penceresinde Sınav Sabahı Notu, Formüller ve Vurgulu Yerler de var",
+    "Test sonucundaki “Test nasıldı?” kutusuna “Gizle” düğmesi geldi. Gizlersen sonraki testlerde de kapalı gelir, “Göster” ile açarsın"
+  ] },
   { v: "2.5.8", d: "2026-12-22", l: [
     "Telefonda testin üst satırı ekrana sığıyor; “Bitir” düğmesi artık ekranın dışında kalmıyor",
     "Vurgulu Yerler'in içindekiler sayfalarında her konunun sayfa aralığı yazıyor. Konuya dokununca o sayfaya gidiyorsun, “Listeye dön” ile geri geliyorsun",
@@ -256,7 +260,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "8d9fd0d344";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "7c9d33956c";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1166,9 +1170,12 @@ function examRows() {
     const wd = new Date(x.d + "T12:00").toLocaleDateString("tr", { weekday: "long" });
     const pick = k => its.filter(i => i.k === k && !i.cx).sort((a, b) => (b.d || "").localeCompare(a.d || ""))[0];
     const oz = pick("ozet"), ts = pick("test");
+    // kurul sınavında: bütün dersleri kapsayan belgeler (Sınav Sabahı Notu, Formüller, Vurgulu Yerler), kısadan uzuna
+    const all = !x.g ? "" : S.cat.items.filter(i => i.g === x.g && i.c === "Tüm Dersler" && (i.k === "ozet" || i.k === "not")).sort((a, b) => a.n - b.n)
+      .map(i => '<a class="btn" href="' + itemHref(i) + '">' + icon("ozet") + esc(i.t.replace(/^Kurul \d+\s*(—\s*)?/, "")) + '<small class="muted">' + i.n + " sayfa</small></a>").join("");
     return '<div class="trow exam' + (n <= 2 ? " soon" : "") + '"><span class="ex-n">' + (n === 0 ? "Bugün" : n === 1 ? "Yarın" : n + " gün") + '</span><span class="tx"><b>' + esc(x.c) + " · " + esc(x.t || "Sınav") + '</b><small>' + fdate(x.d) + " " + wd + (/final|yarıyıl/i.test(x.t || "") && needTxt(x.c) ? " · " + esc(needTxt(x.c)) : "") + "</small>"
       + "</span>" + '<button type="button" class="btn sm" data-xp="' + EXP.length + '">Hazırlan</button></div>'
-      + ((EXP.push({ t: x.c + " · " + (x.t || "Sınav"), h: (x.g ? '<a class="btn" href="#/karma?g=' + x.g + '&prova=1">' + icon("test") + "Kurul provası</a><a class=\"btn\" href=\"#/lib/" + x.g + '">' + icon("lib") + "Kurula git</a>"
+      + ((EXP.push({ t: x.c + " · " + (x.t || "Sınav"), h: (x.g ? '<a class="btn" href="#/karma?g=' + x.g + '&prova=1">' + icon("test") + "Kurul provası</a>" + all + "<a class=\"btn\" href=\"#/lib/" + x.g + '">' + icon("lib") + "Kurula git</a>"
         : (oz ? '<a class="btn" href="#/d/' + oz.id + '">' + icon("ozet") + "Özet</a>" : "") + (ts ? '<a class="btn" href="#/t/' + ts.id + '">' + icon("test") + "Deneme</a>" : "") + (g ? '<a class="btn" href="#/lib/' + g + "/" + slug(x.c) + '">' + icon("lib") + "Ders sayfası</a>" : ""))
         + (g && S.cat.items.some(i => i.g === g && i.k !== "video") ? '<button class="btn" data-off="' + g + '">' + icon("dl") + "İndir</button>" : "") }), ""));
   }).join("");
@@ -2133,7 +2140,7 @@ window.MLBridge = function (win) {
   win.addEventListener("error", e => logErr(e.error || e.message, "test"));
   try { actListen(win.document); } catch (e) {}
   win.addEventListener("click", e => {
-    const fz = e.target.closest && e.target.closest("[data-mlfz],[data-mlfs],[data-mlfsave],[data-mlfedit]");
+    const fz = e.target.closest && e.target.closest("[data-mlfz],[data-mlfs],[data-mlfsave],[data-mlfedit],[data-mlfgz]");
     if (fz) { e.preventDefault(); return fbClick(C, fz); }
     const rb = e.target.closest && e.target.closest("[data-mlr]");
     if (rb) { e.preventDefault(); return reportQ(C, rb.dataset.mlr); }
@@ -2402,20 +2409,22 @@ const FBS = ["Kaynağa uygundu", "Kaynakta olmayan soru vardı", "Fazla ayrınt�
 const fbKey = (C, run) => (C.it.id || "mix") + "|fb:" + run;
 function fbPanel(C, run, ok, n, edit) {
   const cur = PS.get("rep", {})[fbKey(C, run)], old = cur && !cur.x ? cur : null, sc = old && old.sc ? old.sc : ok + "/" + n;
-  const head = '<div class="panel ml-fb" data-run="' + run + '" data-sc="' + sc + '"><h2>Test nasıldı?</h2>';
+  const gz = !edit && LS.get("ml.fbh", 0);   // Gizle'ye basıldıysa sonraki testlerde de yalnız başlık satırı
+  const head = '<div class="panel ml-fb" data-run="' + run + '" data-sc="' + sc + '"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 style="margin:0">Test nasıldı?</h2><button type="button" class="ml-chip ml-all" style="padding:6px 12px" data-mlfgz="1">' + (gz ? "Göster" : "Gizle") + '</button></div><div class="ml-fbb" style="margin-top:14px"' + (gz ? " hidden" : "") + ">";
   if (old && !edit) return head + '<p class="ml-done">Yorumun kaydedildi' + (old.z ? " · " + esc(old.z) : "") + (old.s && old.s.length ? " · " + esc(old.s.join(", ")) : "") + "</p>"
-    + (old.n ? '<p class="ml-note">' + esc(old.n) + "</p>" : "") + '<button type="button" class="ml-rep" data-mlfedit="1">Düzenle</button></div>';
+    + (old.n ? '<p class="ml-note">' + esc(old.n) + "</p>" : "") + '<button type="button" class="ml-rep" data-mlfedit="1">Düzenle</button></div></div>';
   const z = old ? old.z : "", ss = old ? old.s || [] : [];
   return head
     + '<div class="ml-fq"><span>Zorluk</span><div class="ml-chips">' + FBZ.map(x => '<button type="button" class="ml-chip' + (z === x ? " on" : "") + '" data-mlfz="' + x + '">' + x + "</button>").join("") + "</div></div>"
     + '<div class="ml-fq"><span>Sorular</span><div class="ml-chips">' + FBS.map(x => '<button type="button" class="ml-chip' + (ss.includes(x) ? " on" : "") + '" data-mlfs="' + x + '">' + x + "</button>").join("") + "</div></div>"
     + '<textarea rows="2" maxlength="800" placeholder="İstersen kısaca yaz: neyi beğendin, ne eksikti?">' + esc(old ? old.n || "" : "") + "</textarea>"
     + '<button type="button" class="btn ml-fsave" data-mlfsave="1">Kaydet</button>'
-    + '<p class="ml-note">Ayarlar › Hata bildirimleri’nde birikir; oradan kopyalayıp Claude’a yapıştırırsın.</p></div>';
+    + '<p class="ml-note">Ayarlar › Hata bildirimleri’nde birikir; oradan kopyalayıp Claude’a yapıştırırsın.</p></div></div>';
 }
 function fbClick(C, el) {
   const box = el.closest(".ml-fb"); if (!box) return;
   const run = box.dataset.run, [ok, n] = (box.dataset.sc || "0/0").split("/");
+  if (el.dataset.mlfgz) { const b = box.querySelector(".ml-fbb"); b.hidden = !b.hidden; LS.set("ml.fbh", b.hidden ? 1 : 0); el.textContent = b.hidden ? "Göster" : "Gizle"; return; }
   if (el.dataset.mlfz) { box.querySelectorAll("[data-mlfz]").forEach(b => b.classList.toggle("on", b === el && !el.classList.contains("on"))); return; }
   if (el.dataset.mlfs) { el.classList.toggle("on"); return; }
   if (el.dataset.mlfedit) { box.outerHTML = fbPanel(C, run, ok, n, true); return; }
@@ -4111,7 +4120,7 @@ async function viewSettings() {
     + '<h2 class="sec">Çevrimdışı</h2><div class="card set">'
     + ks.map(k => { const its = S.cat.items.filter(i => i.g === k.id && i.k !== "video"); const sz = its.reduce((n, i) => n + (i.sz || 0), 0);
       return '<div class="row"><div class="txt"><b>' + esc(k.no ? "Kurul " + k.no : k.name) + "</b><span>" + its.length + " öğe · yaklaşık " + fmtMB(sz) + '</span></div><button class="btn" data-off="' + k.id + '">' + icon("dl") + "İndir</button></div>"; }).join("")
-    + '<div class="row"><div class="txt"><span>' + (est ? "Bu cihazda kullanılan: " + fmtMB(est.usage || 0) : "") + " Açtığın slaytlar zaten kendiliğinden saklanır; “İndir” bütün kurulu önceden indirir.</span></div></div></div>"
+    + '<div class="row"><div class="txt"><span>' + (est ? "Bu cihazda kullanılan: " + fmtMB(est.usage || 0) + ". " : "") + "Açtığın slaytlar zaten kendiliğinden saklanır; “İndir” bütün kurulu önceden indirir.</span></div></div></div>"
     + '<h2 class="sec">İlerleme</h2><div class="card set">'
     + '<div class="row"><div class="txt"><b>Yedek al</b><span>' + (syncOn() ? "İlerlemen zaten senkronda; yine de dosya olarak saklayabilirsin." : "Senkron kapalıyken ilerleme bu cihazda durur; cihaz değiştirirken yedeği taşı.") + '</span></div><button class="btn" id="bk">İndir</button></div>'
     + '<div class="row"><div class="txt"><b>Yedekten yükle</b><span>Başka cihazdan aldığın yedek dosyasını seç.</span></div><label class="btn">Seç<input type="file" accept="application/json,.json" id="rs" hidden></label></div>'
