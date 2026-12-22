@@ -523,7 +523,10 @@ COZ_CSS = """
 .ck{margin-top:8px;font-size:.84em;color:var(--muted)}
 .kr{display:inline-grid;vertical-align:middle;text-align:center;line-height:1.3;margin:2px .2em}
 .kr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .35em .1em}
-.kr>span:last-child{padding:.1em .35em 0}"""
+.kr>span:last-child{padding:.1em .35em 0}
+/* 2.6.1: çıkmış bilgisi soluk; "Çıkmışın aslı" satırı aynı bilgiyi taşıyan düğme varken gizli */
+.fb p small{color:var(--muted)}
+.fb:has(.ml-cx) .cxas{display:none}"""
 PATCHES += [
     ("\n.fb p{margin:0}", "\n.fb p{margin:0}" + COZ_CSS),
     ("const plain = s => String(s).replace(/<\\/?[a-z!][^>]*>/gi, \"\");",
