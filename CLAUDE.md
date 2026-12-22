@@ -174,7 +174,7 @@ Bir dersin akışı:
 7. Buğra'ya kısa sonuç: test başına önce/sonra soru sayısı, kaç çevrildi/düzeltildi, bilerek bırakılanlar. Ayrıntılı rapor belgesi istemiyor.
 
 ## Saha yardımcısı yol haritası (22 Ara, Buğra; yalnız plan, onaysız başlanmaz; modülün adı henüz yok, "jarvis" yalnız benzetmeydi, ad olarak kullanma)
-Amaç (Buğra'nın sözü): Claude'un yanında çalışan, MedLock'un içinde anlık yardım eden ve Claude'a rapor veren bir yardımcı; "saha elemanı". Claude merkez: içerik, düzeltme, uygulama. Yardımcı saha: yalnız kişiye yardım, kodlama yok. Uzun süreli, cilalanarak eklenir; K2 sınavından (25.12) önce uygulamaya dokunma. Her aşamaya başlamadan Buğra'ya sor.
+Amaç (Buğra'nın sözü): Claude'un yanında çalışan, MedLock'un içinde anlık yardım eden ve Claude'a rapor veren bir yardımcı; "saha elemanı". Claude merkez: içerik, düzeltme, uygulama. Yardımcı saha: yalnız kişiye yardım, kodlama yok. Uzun süreli, cilalanarak eklenir. 22 Ara, Buğra: geliştirmeye şimdiden başla ama ayrı yerde tut, belirli bir seviyeye gelmeden ve o onaylamadan MedLock'a ekleme. Kod `Tixdinakar/Astronomican-` deposunda (notları kendi CLAUDE.md'sinde), deneme sayfası özel artifact 72534dbf-c77c-42d3-8898-28abdc5448ee.
 Buğra'nın istedikleri:
 - A. Bana açıkla: çözdüğü soruyu açıklamadan sonra anlamadıysa o an çağırır; işaretlediği şık, doğru şık ve (doğru yapsa bile) elediği ✕ ve ? koyduğu şıklar (`r.om`) üzerinden kişiye özel anlatım.
 - B. Koç: hareketlerini, testlerini, durumunu izleyip değerlendirir. Hesap yapay zekâsız takip katmanında, yorum yapay zekâda.
