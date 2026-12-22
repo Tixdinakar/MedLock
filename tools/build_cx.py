@@ -102,8 +102,11 @@ for n, q in enumerate(qs, 1):
     else:
         best = order[0]
     d, pg, text = pages[best]
-    quote = "" if adim or q.get("quote") == "-" else q.get("quote") or best_sentence(text, query)   # "-": alıntı yok
+    alinti = q.get("quote")          # "-": alıntı yok
+    quote = "" if alinti == "-" and not adim else (alinti if alinti != "-" else "") or best_sentence(text, query)
     ok = not q.get("nos") and ((bool(quote) and (sc[best] >= 0.15 or bool(q.get("sp")))) or (KUR != "k1" and bool(q.get("sd"))))
+    if adim:
+        quote = ""                   # hesap sorusunda alıntı yalnız kaynağın bulunup bulunmadığını anlamak için
     if ok:
         unit = "slayt" if d["k"] == "slayt" else "sayfa"
         s = f"{d['t']}, {unit} {pg}"
