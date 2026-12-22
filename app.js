@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.5";
+const VERSION = "2.5.6";
 const CHANGES = [
+  { v: "2.5.6", d: "2026-12-22", l: [
+    "Slayt okurken yanda Gemini (ya da bölünmüş ekranda başka uygulama) açılıp kapanınca sayfa artık kaymıyor, okuduğun yerde kalıyor",
+    "Tam ekranda başka uygulamaya geçip dönünce ya da alttaki çubuk çıkınca slayt birkaç sayfa atlamıyor"
+  ] },
   { v: "2.5.5", d: "2026-12-22", l: [
     "İşlem alanı yazmayı bırakmasın diye çizim kısmı yenilendi (test ve tekrar): alana dokununca sayfa kaymamalı, çizgi yarıda kesilmemeli",
     "Testte de kalemin yan tuşuna basılı yaklaşınca siliyor (eskiden yalnız tekrarda çalışıyordu)"
@@ -241,7 +245,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "8e3e74f6b6";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "2800d516b5";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1728,7 +1732,29 @@ function mountDoc(el, it, page, opts) {
     hlLbl();
   };
   const hlLbl = () => { const b = el.querySelector(".hli"); if (b) { const i = hls.filter(x => x <= curP).length; b.textContent = hls.includes(curP) || i ? String(i || 1) : "–"; } };
-  const onScroll = () => { if (!raf) raf = requestAnimationFrame(calc); };
+  // 2.5.6: yanda başka pencere (Gemini) açılınca ekran daralır, slaytların boyu değişir; okunan yer kaymasın.
+  // Kaydırdıkça ekranın üstündeki sayfa ve o sayfanın neresi olduğu tutulur, alan değişince aynı yere dönülür.
+  let anc = null, aw = 0, ah = 0, pw = 0, setY = -1;                  // pw: tam ekranda slayt eni ekranın boyuna bağlı
+  const ancTake = () => {
+    if (el.clientWidth !== aw || el.clientHeight !== ah || figs[0].offsetWidth !== pw) return;      // boyut değişti, henüz düzeltilmedi: eski yeri unutma
+    if (Math.abs(el.scrollTop - setY) < 1.5) return;                  // bizim düzeltmemiz
+    setY = -1;
+    const top = el.getBoundingClientRect().top;
+    for (const f of figs) { const r = f.getBoundingClientRect(); if (r.bottom > top + 2) { anc = { f, k: r.height ? (top - r.top) / r.height : 0, x: el.scrollLeft / (el.scrollWidth || 1) }; return; } }
+    anc = null;                                                       // sayfaların altında (deste sonu)
+  };
+  const ro = window.ResizeObserver ? new ResizeObserver(() => {
+    const w = el.clientWidth, h = el.clientHeight, f0 = figs[0].offsetWidth;
+    if (!w || !h || (w === aw && h === ah && f0 === pw)) return;
+    const ilk = !aw; aw = w; ah = h; pw = f0;
+    if (ilk || !anc) return;
+    const r = anc.f.getBoundingClientRect();
+    el.scrollTop += r.top + anc.k * r.height - el.getBoundingClientRect().top;
+    if (el.scrollWidth > w + 1) el.scrollLeft = anc.x * el.scrollWidth;
+    setY = el.scrollTop;
+  }) : null;
+  if (ro) { ro.observe(el); ro.observe(figs[0]); }
+  const onScroll = () => { ancTake(); if (!raf) raf = requestAnimationFrame(calc); };
   el.addEventListener("scroll", onScroll, { passive: true });
   figs.forEach(f => io.observe(f));
   const goto = (p, smooth) => { const f = el.querySelector('[data-p="' + Math.min(Math.max(p, 1), it.n) + '"]'); if (f) { loadP(f); el.scrollTo({ top: f.offsetTop - 8, behavior: smooth ? "smooth" : "auto" }); } };
@@ -1742,7 +1768,7 @@ function mountDoc(el, it, page, opts) {
     const img = f.querySelector("img"); if (img) { const ph = document.createElement("div"); ph.className = "ph"; ph.style.setProperty("--ar", img.naturalWidth / img.naturalHeight); img.replaceWith(ph); }
     f.dataset.l = ""; loadP(f);
   };
-  return { goto, reload, notes: drawNotes, destroy() { io.disconnect(); el.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); }, get page() { return curP; } };
+  return { goto, reload, notes: drawNotes, destroy() { io.disconnect(); ro && ro.disconnect(); el.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); }, get page() { return curP; } };
 }
 /* ---------- sayfa notları (1.8): slayt/not sayfasına açıklayıcı not; "Arkadaşım da görsün" ise senkronla öbür profile gider ----------
    profilde sn {nid: {d, p, txt, vis: "acik"|"gizli", at, del?}}; arkadaşınkiler cihazda ml.osn (senkron yazar). Açık/kapalı durumu cihazda ml.sno. */

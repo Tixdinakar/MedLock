@@ -171,6 +171,26 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     ok(!(await pg.$eval("#shell", e => e.classList.contains("fs"))), "çıkış düğmesi tam ekranı kapatmalı");
   });
 
+  await step("ekran daralıp genişleyince (yanda Gemini) slayt yerinde kalır", async () => {
+    const at = () => pg.evaluate(() => { const d = document.querySelector("#doc"), t = d.getBoundingClientRect().top, f = Array.from(d.querySelectorAll(".pg")).find(x => x.getBoundingClientRect().bottom > t + 2), r = f.getBoundingClientRect(); return +f.dataset.p + (t - r.top) / r.height; });
+    const cdp = await ctx.newCDPSession(pg), win = await cdp.send("Browser.getWindowForTarget");
+    await pg.evaluate(() => { Element.prototype.requestFullscreen = () => Promise.resolve(); if (document.fullscreenElement) return document.exitFullscreen(); }); await sleep(400);
+    await cdp.send("Browser.setWindowBounds", { windowId: win.windowId, bounds: { windowState: "normal" } });
+    await pg.setViewportSize({ width: 1280, height: 800 });
+    await pg.goto(BASE + "#/d/enzimlere-giris/60"); await pg.waitForSelector(".pg img"); await sleep(900);
+    await pg.$eval("#doc", d => { d.scrollTop += 200; }); await sleep(600);
+    const a = await at();
+    await pg.setViewportSize({ width: 700, height: 800 }); await sleep(700); const c = await at();
+    await pg.setViewportSize({ width: 1280, height: 800 }); await sleep(700); const e = await at();
+    await pg.evaluate(() => { Element.prototype.requestFullscreen = () => Promise.resolve(); });   // tarayıcı penceresi gerçekten tam ekranken boyut değiştirilemiyor
+    await tap("#fsb"); await sleep(1000); const f1 = await at();
+    await pg.setViewportSize({ width: 1280, height: 710 }); await sleep(700); const f2 = await at();
+    await pg.setViewportSize({ width: 1280, height: 800 }); await sleep(700); const f3 = await at();
+    ok(Math.abs(f1 - f2) < 0.05 && Math.abs(f1 - f3) < 0.05, "tam ekranda alt çubuk çıkınca slayt kaydı " + [f1, f2, f3].map(x => x.toFixed(2)).join(" → "));
+    ok(Math.abs(a - c) < 0.05 && Math.abs(a - e) < 0.05, "yan pencere: slayt kaydı " + [a, c, e].map(x => x.toFixed(2)).join(" → "));
+  });
+
   await b.close();
   console.log(JSON.stringify({ ok: !fails.length, fails, log }, null, 1));
+  if (fails.length) process.exitCode = 1;
 })();

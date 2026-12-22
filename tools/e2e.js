@@ -55,7 +55,7 @@ async function openTest(pg, href) {
       await pg.goto(BASE + kurul); await pg.waitForSelector(".course");
       ok(!(await pg.$(".course .h")), name + ": kurul sayfasında hoca adı var");
       await shot("2-kurul");
-      const course = await pg.$eval(".course", a => a.getAttribute("href"));
+      const course = await pg.$$eval(".course", as => as.map(a => a.getAttribute("href")).find(h => !/tum-dersler/.test(h)));   // "Tüm Dersler"de soru yok
       await pg.goto(BASE + course); await pg.waitForSelector(".tcard, .it");
       // 1.6: ders sayfasında soru bankası (konu konu, bütün testlerden)
       const bk = await pg.waitForSelector(".bank .bkr", { timeout: 15000 }).catch(() => null);
