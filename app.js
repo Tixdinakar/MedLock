@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.5.6";
+const VERSION = "2.5.7";
 const CHANGES = [
+  { v: "2.5.7", d: "2026-12-22", l: [
+    "Slayt, not ya da özeti nereden açarsan aç kaldığın sayfadan devam ediyor; sonuna geldiysen baştan başlıyor. Altta çıkan “Başa dön” ile ilk sayfaya geçebilirsin",
+    "Bir sorudan ya da aramadan slayta bakmak kaldığın yeri değiştirmiyor"
+  ] },
   { v: "2.5.6", d: "2026-12-22", l: [
     "Slayt okurken yanda Gemini (ya da bölünmüş ekranda başka uygulama) açılıp kapanınca sayfa artık kaymıyor, okuduğun yerde kalıyor",
     "Tam ekranda başka uygulamaya geçip dönünce ya da alttaki çubuk çıkınca slayt birkaç sayfa atlamıyor"
@@ -245,7 +249,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "2800d516b5";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "3a288d2f9c";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -964,6 +968,7 @@ addEventListener("popstate", () => {
   }
   if (afterPop) { const f = afterPop; afterPop = null; setTimeout(f, 0); }
 });
+let docRes = null;
 function navTo(href, isBack) {
   if (!S.cat) { location.hash = href; return; }
   if ((history.state && history.state.ov) || ovSkip) {           // önce açık katmanın geçmiş kaydını kapat
@@ -980,7 +985,7 @@ function navTo(href, isBack) {
     if (S.nav > 1 && from && navLevel(from) <= navLevel(cur)) { history.back(); return; }
   }
   const k = findUp(href);
-  if (k > 0) { history.go(k - S.nav); return; }
+  if (k > 0) { docRes = (/^#\/d\/([^/?]+)$/.exec(href) || [])[1] || null; history.go(k - S.nav); return; }   // eski kayda dönülse de kaldığın yerden
   if (isBack) { replaceHash(href); route(); return; }           // üst ekrana çık, geçmiş uzamasın
   location.hash = href;
 }
@@ -1030,7 +1035,7 @@ async function routeView() {
   try {
     if (!a) return viewHome();
     if (a === "lib") return !b ? viewLib(q) : !c ? viewKurul(b) : viewCourse(b, c);
-    if (a === "d") return viewDoc(b, parseInt(c, 10) || 1, q);
+    if (a === "d") return viewDoc(b, parseInt(c, 10) || 0, q);
     if (a === "t") return viewTest(b);
     if (a === "c") return viewCards(b);
     if (a === "v") return viewVideo(b);
@@ -1062,7 +1067,7 @@ const notFound = () => { main().innerHTML = bar({ title: "Bulunamadı", back: "#
 
 /* ---------- item rows ---------- */
 function kindBox(k) { const K = KIND[k] || KIND.not; return '<span class="kind" style="--kc:' + K.c + '" title="' + K.l + '">' + icon(K.ic) + "</span>"; }
-function itemHref(it) { return it.k === "test" ? "#/t/" + it.id : it.k === "kart" ? "#/c/" + it.id : it.k === "video" ? "#/v/" + it.id : "#/d/" + it.id + "/1"; }
+function itemHref(it) { return it.k === "test" ? "#/t/" + it.id : it.k === "kart" ? "#/c/" + it.id : it.k === "video" ? "#/v/" + it.id : "#/d/" + it.id; }   // sayfasız adres: kaldığın yerden (docStart)
 const fnum = x => String(x).replace(".", ",");
 function itemMeta(it, opts) {
   const m = [];
@@ -1116,7 +1121,7 @@ function viewCikmis(q) {
       const pc = x ? Math.round(100 * (x.fin ? x.ok : x.done) / x.n) : 0;
       return '<a class="cxa" href="#/t/' + it.id + '">' + kindBox("test") + '<span class="tx"><b>Çöz · ' + it.n + ' soru</b><small class="' + (x && x.fin ? "sc" : x && x.done ? "ip" : "") + '">' + st + '</small><span class="pbar"><i class="' + (x && x.fin ? "ok" : "") + '" style="width:' + pc + '%"></i></span></span></a>';
     }).join("");
-    const pdfs = r.pdfs.map(it => '<a class="cxa" href="#/d/' + it.id + '/1">' + kindBox("cikmis") + '<span class="tx"><b>Orijinal PDF</b><small>' + it.n + " sayfa · taranmış çıkmış</small></span></a>").join("")
+    const pdfs = r.pdfs.map(it => '<a class="cxa" href="#/d/' + it.id + '">' + kindBox("cikmis") + '<span class="tx"><b>Orijinal PDF</b><small>' + it.n + " sayfa · taranmış çıkmış</small></span></a>").join("")
       + r.pend.map(t => '<div class="cxa pend">' + kindBox("cikmis") + '<span class="tx"><b>Orijinal PDF</b><small>Drive’da, ' + Math.round((t.kb || 0) / 1024) + " MB; sohbete eklenince gelir</small></span></div>").join("");
     return '<div class="card cxc"><div class="cxh"><i class="cdot" style="background:' + ccol(r.c) + '"></i><b>' + esc(r.c) + "</b></div>"
       + '<div class="cxb">' + (tests || '<div class="cxa pend">' + kindBox("test") + '<span class="tx"><b>Çözülebilir test</b><small>Henüz hazırlanmadı</small></span></div>') + pdfs + "</div></div>";
@@ -1156,7 +1161,7 @@ function examRows() {
     return '<div class="trow exam' + (n <= 2 ? " soon" : "") + '"><span class="ex-n">' + (n === 0 ? "Bugün" : n === 1 ? "Yarın" : n + " gün") + '</span><span class="tx"><b>' + esc(x.c) + " · " + esc(x.t || "Sınav") + '</b><small>' + fdate(x.d) + " " + wd + (/final|yarıyıl/i.test(x.t || "") && needTxt(x.c) ? " · " + esc(needTxt(x.c)) : "") + "</small>"
       + "</span>" + '<button type="button" class="btn sm" data-xp="' + EXP.length + '">Hazırlan</button></div>'
       + ((EXP.push({ t: x.c + " · " + (x.t || "Sınav"), h: (x.g ? '<a class="btn" href="#/karma?g=' + x.g + '&prova=1">' + icon("test") + "Kurul provası</a><a class=\"btn\" href=\"#/lib/" + x.g + '">' + icon("lib") + "Kurula git</a>"
-        : (oz ? '<a class="btn" href="#/d/' + oz.id + '/1">' + icon("ozet") + "Özet</a>" : "") + (ts ? '<a class="btn" href="#/t/' + ts.id + '">' + icon("test") + "Deneme</a>" : "") + (g ? '<a class="btn" href="#/lib/' + g + "/" + slug(x.c) + '">' + icon("lib") + "Ders sayfası</a>" : ""))
+        : (oz ? '<a class="btn" href="#/d/' + oz.id + '">' + icon("ozet") + "Özet</a>" : "") + (ts ? '<a class="btn" href="#/t/' + ts.id + '">' + icon("test") + "Deneme</a>" : "") + (g ? '<a class="btn" href="#/lib/' + g + "/" + slug(x.c) + '">' + icon("lib") + "Ders sayfası</a>" : ""))
         + (g && S.cat.items.some(i => i.g === g && i.k !== "video") ? '<button class="btn" data-off="' + g + '">' + icon("dl") + "İndir</button>" : "") }), ""));
   }).join("");
 }
@@ -1218,7 +1223,7 @@ function viewHome() {
       : '<a class="trow" href="#/tekrar"><span class="ti">' + icon("rep") + '</span><span class="tx"><b>Bugün tekrar yok</b><small>' + (tracked ? "Listede " + tracked + " soru" : "Testte yanlışların buraya düşer") + "</small></span>" + icon("chev", "chev") + "</a>")
     + planToday()
     + (cont.length ? '<div class="tsub">Kaldığın yer</div>' + cont.join("") : "")
-    + (nx ? '<div class="tsub">Sıradaki</div><a class="trow" href="#/d/' + nx.id + '/1">' + kindBox(nx.k) + '<span class="tx"><b>' + esc(nx.t) + "</b><small>" + esc(nx.c) + " · " + nx.n + " slayt" + (deckQn(nx.id) ? " · " + deckQn(nx.id) + " soru" : "") + "</small></span>" + icon("chev", "chev") + "</a>" : "")
+    + (nx ? '<div class="tsub">Sıradaki</div><a class="trow" href="#/d/' + nx.id + '">' + kindBox(nx.k) + '<span class="tx"><b>' + esc(nx.t) + "</b><small>" + esc(nx.c) + " · " + nx.n + " slayt" + (deckQn(nx.id) ? " · " + deckQn(nx.id) + " soru" : "") + "</small></span>" + icon("chev", "chev") + "</a>" : "")
     + "</div>";
   const hero = F && F.on
     ? '<div class="card hero"><div class="k">Final dönemi · ' + esc(F.d.name) + (F.est ? " · tarihler tahmini" : "") + "</div><h3>Final sınavları</h3>"
@@ -1324,7 +1329,7 @@ function plRow(x, opt) {
   const it = S.byId[x.id], done = plDone(x), nq = plQ(x.d, x.id);
   const st = done ? (x.ok ? "Bitti" : "Bitti · " + (nq >= PL_Q ? nq + " soru" : "okundu")) : nq ? nq + " soru çözüldü" : it.n + " slayt";
   return '<div class="plrow' + (done ? " done" : "") + '"><button class="plck" data-plk="' + x.nid + '" aria-label="' + (done ? "Bitmedi say" : "Bitti say") + '">' + (done ? icon("check") : "") + "</button>"
-    + '<a class="tx" href="#/d/' + it.id + '/1"><b>' + esc(it.t) + '</b><small><i class="cdot" style="background:' + ccol(it.c) + '"></i>' + esc(it.c) + " · " + st + "</small></a>"
+    + '<a class="tx" href="#/d/' + it.id + '"><b>' + esc(it.t) + '</b><small><i class="cdot" style="background:' + ccol(it.c) + '"></i>' + esc(it.c) + " · " + st + "</small></a>"
     + (opt && opt.del ? '<button class="ibtn sm" data-pld="' + x.nid + '" aria-label="Plandan çıkar">' + icon("close") + "</button>" : "") + "</div>";
 }
 function plBind(root, redraw) {
@@ -1851,9 +1856,14 @@ async function docDownload(it, btn) {
   } catch (e) { logErr(e, "pdf"); toast("PDF hazırlanamadı" + (navigator.onLine ? "" : ": internet yok, sayfalar önbellekte değil")); }
   btn.disabled = false;
 }
+// 2.5.7: listeden açılan slayt/not kaldığın sayfadan başlar; sona gelinmişse (son iki sayfa) baştan
+function docStart(it) { const p = (PS.get("rd", {})[it.id] || {}).p || 1; return p > 1 && p < it.n - 1 ? p : 1; }
 function viewDoc(id, page, q) {
   const it = S.byId[id];
   if (!it || it.k === "test" || it.k === "kart") return notFound();
+  if (docRes) { if (decodeURIComponent(docRes) === id) { page = 0; q = new URLSearchParams(); } docRes = null; }
+  const resumed = !page && docStart(it);
+  if (!page) { page = resumed; replaceHash("#/d/" + it.id + "/" + page); }
   setNav("lib", true);
   const k = kurulById(it.g);
   const back = "#/lib/" + it.g + "/" + slug(it.c);
@@ -1873,7 +1883,9 @@ function viewDoc(id, page, q) {
     + "</div>";
   const hraw = (q && q.get("h") || "").split(",").filter(Boolean);
   const hl = hraw.map(x => +x.replace("~", "")).filter(Boolean), hest = new Set(hraw.filter(x => x[0] === "~").map(x => +x.slice(1)));
-  let saveT = 0;
+  // Sorudan/aramadan işaretli sayfaya gelindiyse (h=) kaldığın yer değişmesin; oradan okumaya devam edilirse (4. ayrı sayfa) yazılır
+  const seenP = new Set([page]); let saveT = 0, pend = 0;
+  const saveRd = p => { pend = 0; if (!hl.length || seenP.size > 3) rdSet(it.id, p); };
   const V = mountDoc($("#doc"), it, page, {
     highlight: hl, est: q && q.get("e") === "1" ? true : hest, foot, noteAdd: true,
     onNotes: N => {
@@ -1885,12 +1897,13 @@ function viewDoc(id, page, q) {
     onPage: p => {
       $("#pgc").textContent = p + " / " + it.n;
       $("#bmb").innerHTML = icon(bmHas(it.id, p) ? "bmf" : "bm");
-      clearTimeout(saveT);
+      clearTimeout(saveT); pend = p; seenP.add(p);
       // sayfa adresi yazılmadan başka yere geçildiyse yazma (yoksa yol düğmesine basınca slayta geri döner)
-      saveT = setTimeout(() => { if (!location.hash.startsWith("#/d/" + it.id + "/")) return; replaceHash("#/d/" + it.id + "/" + p + (hl.length ? "?" + q.toString() : "")); setLast("doc", { id: it.id, p }); rdSet(it.id, p); }, 400);
+      saveT = setTimeout(() => { if (!location.hash.startsWith("#/d/" + it.id + "/")) return; replaceHash("#/d/" + it.id + "/" + p + (hl.length ? "?" + q.toString() : "")); setLast("doc", { id: it.id, p }); saveRd(p); }, 400);
     },
   });
-  setLast("doc", { id: it.id, p: page }); rdSet(it.id, page);
+  setLast("doc", { id: it.id, p: page }); if (!hl.length) rdSet(it.id, page);
+  if (resumed > 1) toast("Kaldığın yerden: " + (it.k === "slayt" ? "slayt " : "sayfa ") + resumed, "Başa dön", () => V.goto(1), 5000);
   trkSet(it.c); S.cleanup.push(() => trkSet(""));
   // 1.8: bilgisayarda ok tuşlarıyla sayfa atlama (← → her zaman, PageUp/PageDown; slaytta ↑ ↓ da; Home/End)
   const onKey = e => {
@@ -1912,7 +1925,7 @@ function viewDoc(id, page, q) {
   fsBind();
   $("#dlb").onclick = () => docDownload(it, $("#dlb"));
   $$("[data-hvp]").forEach(b => b.onclick = () => V.goto(+b.dataset.hvp, true));
-  S.cleanup.push(() => { clearTimeout(saveT); V.destroy(); });
+  S.cleanup.push(() => { clearTimeout(saveT); if (pend) saveRd(pend); V.destroy(); });   // sayfa değişir değişmez çıkıldıysa da yaz
   // Okudum işareti ve deste testi (sayfaların sonunda)
   const rb = $("#rdok"), drawRd = () => { const ok = (PS.get("rd", {})[it.id] || {}).ok; rb.className = "btn" + (ok ? " done" : " primary"); rb.innerHTML = icon("check") + (ok ? "Okundu" : "Okudum"); };
   if (rb) { drawRd(); rb.onclick = () => { const ok = !(PS.get("rd", {})[it.id] || {}).ok; rdSet(it.id, null, ok); drawRd(); toast(ok ? "Okundu olarak işaretlendi" : "İşaret kaldırıldı"); }; }
@@ -2368,7 +2381,7 @@ function testInfo(it) {
   const tp = it.tp || [];
   sheet('<h3>' + esc(it.t) + '</h3><p class="muted small">' + esc(it.c) + " · " + it.n + " soru" + (it.d ? " · " + fdate(it.d, true) : "") + (r && r.fin ? " · son sonuç " + r.ok + "/" + r.n : "") + "</p>"
     + '<h2 class="sec">Kullanılan dersler</h2><div class="dist">'
-    + (dk.length ? dk.map(([id, n]) => { const d = S.byId[id]; return '<a href="#/d/' + id + '/1" data-close><span>' + esc(d ? d.t : id) + '</span><span class="muted">' + n + ' soru</span><span class="b"><i style="width:' + Math.round(100 * n / max) + '%"></i></span></a>'; }).join("")
+    + (dk.length ? dk.map(([id, n]) => { const d = S.byId[id]; return '<a href="#/d/' + id + '" data-close><span>' + esc(d ? d.t : id) + '</span><span class="muted">' + n + ' soru</span><span class="b"><i style="width:' + Math.round(100 * n / max) + '%"></i></span></a>'; }).join("")
       : tp.map(([t, n]) => '<div class="r"><span>' + esc(t) + '</span><span class="muted">' + n + ' soru</span><span class="b"><i style="width:' + Math.round(100 * n / Math.max(...tp.map(x => x[1]))) + '%"></i></span></div>').join(""))
     + '</div><p class="note">Bir derse dokunursan slaytları açılır. Test içinde her açıklamanın altında “Slayta git” düğmesi var; test bitince sonuç sayfasında yanlışlarının slaytları listelenir.</p>'
     + '<div class="row-btns" style="margin-top:12px"><button class="btn" data-close>Kapat</button></div>');
@@ -2562,7 +2575,7 @@ async function viewDeck(key) {
   const ek = "#/kartlar/calis?d=" + encodeURIComponent(key);
   $(".page").innerHTML = '<div class="card ksum"><div><b>' + C.length + " kart</b>"
     + '<div class="muted small">' + [dn ? dn + " tekrar bekliyor" : "", nw ? nw + " yeni" : "", C.length - nw - dn > 0 ? (C.length - nw - dn) + " ileri tarihli" : ""].filter(Boolean).join(" · ") + "</div>"
-    + (D.kind === "o" ? '<div class="muted small">' + esc(D.owner) + "’in destesi</div>" : D.kind === "u" ? '<div class="muted small">' + (D.vis === "acik" ? "Açık: Efe de görür" : "Gizli: yalnız sen görürsün") + "</div>" : src ? '<div class="muted small">Kaynak: <a href="#/d/' + src.id + '/1">' + esc(src.t) + "</a></div>" : "") + "</div></div>"
+    + (D.kind === "o" ? '<div class="muted small">' + esc(D.owner) + "’in destesi</div>" : D.kind === "u" ? '<div class="muted small">' + (D.vis === "acik" ? "Açık: Efe de görür" : "Gizli: yalnız sen görürsün") + "</div>" : src ? '<div class="muted small">Kaynak: <a href="#/d/' + src.id + '">' + esc(src.t) + "</a></div>" : "") + "</div></div>"
     + (C.length ? '<div class="row-btns" style="margin:12px 0"><a class="btn primary" href="' + ek + '">' + icon("cards") + "Çalış" + (dn + Math.min(nw, 20) ? " · " + (dn + Math.min(nw, 20)) : "") + '</a><a class="btn" href="' + ek + '&all=1">Hepsini sırayla</a><a class="btn" href="' + ek + '&all=1&mix=1">Karışık</a></div>' : "")
     + (topics.length > 1 ? '<h2 class="sec">Konular</h2><div class="chips">' + topics.map(tp => '<a class="chip" href="' + ek + "&all=1&t=" + encodeURIComponent(tp) + '">' + esc(tp) + '<span class="n">' + C.filter(c => c.t === tp).length + "</span></a>").join("") + "</div>" : "")
     + '<h2 class="sec">Kartlar</h2>' + (C.length ? '<div class="card list kl">' + C.map(c => '<div class="krow"><div class="kf">' + rich(c.f) + '</div><div class="kb muted">' + rich(String(c.b || "").replace(/\[\[|\]\]/g, "")) + "</div></div>").join("") + "</div>" : '<div class="card empty">Bu destede kart yok.' + (D.kind === "u" ? " Sağ üstten düzenleyip kart ekle." : "") + "</div>")
@@ -3120,7 +3133,7 @@ async function startDeckQuiz(deckId, n, pre) {
   let L = shuffled(await deckQs(deckId));
   if (!L.length) return toast("Bu desteden henüz soru yok.");
   L = sibTake(L.sort((a, b) => (qh[a[0] + "|" + a[1]] ? 1 : 0) - (qh[b[0] + "|" + b[1]] ? 1 : 0)), n);
-  mixReplace({ at: Date.now(), k: "mix:" + Date.now(), t: (pre ? "Ön test · " : "Deste testi · ") + L.length + " soru", c: d.c, ids: shuffled(L), back: "#/d/" + deckId + "/1",
+  mixReplace({ at: Date.now(), k: "mix:" + Date.now(), t: (pre ? "Ön test · " : "Deste testi · ") + L.length + " soru", c: d.c, ids: shuffled(L), back: "#/d/" + deckId,
     d: pre ? "Okumadan önce dene: bilmemen normal; cevabı görüp sonra okuyunca daha iyi aklında kalır." : d.t + " destesinden sorular.", auto: { mode: "study" } });
   navTo("#/t/mix");
 }

@@ -171,6 +171,19 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     ok(!(await pg.$eval("#shell", e => e.classList.contains("fs"))), "çıkış düğmesi tam ekranı kapatmalı");
   });
 
+  await step("listeden açınca kaldığı slayttan devam eder", async () => {
+    const D = "#/d/enzimlere-giris", top = p => pg.$eval("#doc", (d, p) => { d.scrollTop = d.querySelector('[data-p="' + p + '"]').offsetTop; }, p);
+    const open = async h => { if (H() !== "/lib/k2/biyokimya") await pg.goto(BASE + "#/lib/k2/biyokimya"); await pg.waitForSelector(".tcard"); await sleep(300); if (h) await pg.goto(BASE + h); else await tap('.tcard a.tc-h[href="' + D + '"]'); await pg.waitForSelector(".pg img"); await sleep(900); };
+    await open(); await top(27); await sleep(150);                                   // 400 ms dolmadan çık
+    await open(); ok(H() === "/d/enzimlere-giris/27", "kaldığı yer 27 olmalı: " + H());
+    ok(/Kaldığın yerden/.test(await pg.$eval("#toast", e => e.textContent)), "kaldığın yerden bildirimi yok");
+    await open(D + "/60?h=60"); await open(); ok(H() === "/d/enzimlere-giris/27", "sorudan 60'a bakınca kaldığı yer değişti: " + H());
+    await sysBack(); ok(H() === "/lib/k2/biyokimya", "devam edilen slayttan telefon geri: " + H());
+    await open(); await pg.$eval("#doc", d => { d.scrollTop = d.scrollHeight; }); await sleep(900);
+    await open(); ok(H() === "/d/enzimlere-giris/1", "sona gelince baştan başlamalı: " + H());
+    log.push("kaldığı yer tamam");
+  });
+
   await step("ekran daralıp genişleyince (yanda Gemini) slayt yerinde kalır", async () => {
     const at = () => pg.evaluate(() => { const d = document.querySelector("#doc"), t = d.getBoundingClientRect().top, f = Array.from(d.querySelectorAll(".pg")).find(x => x.getBoundingClientRect().bottom > t + 2), r = f.getBoundingClientRect(); return +f.dataset.p + (t - r.top) / r.height; });
     const cdp = await ctx.newCDPSession(pg), win = await cdp.send("Browser.getWindowForTarget");
