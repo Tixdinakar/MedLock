@@ -4,8 +4,13 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.6.5";
+const VERSION = "2.7";
 const CHANGES = [
+  { v: "2.7", d: "2026-12-23", l: [
+    "Yanlışları yeniden çözünce ya da yeni denemeye başlayınca ilk sonucun artık silinmiyor: oranlar, cevapların ve emin olmadıkların sonuç sayfasındaki “Diğer denemelerin” listesinde duruyor",
+    "Senkron açıksa, daha önce bu yüzden kaybolan sonuçlar eski kayıtlarda aranıp geri getiriliyor",
+    "Çıkmışlar’da “Tüm Dersler”: kurulun bütün çıkmışlarını karışık çözebilirsin"
+  ] },
   { v: "2.6.5", d: "2026-12-23", l: [
     "Sınav puanlarında her dersin tek kutusu var: vize, final ve ortalama aynı yerde"
   ] },
@@ -282,7 +287,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "ae2420fc5d";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "951a360130";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -798,6 +803,52 @@ async function remoteAll() {
   }
   return out;
 }
+/* 2.7: 2.6.5'e kadar "yanlışları yeniden çöz" ilk sonucun üstüne yazıyordu. Gist'in eski kayıtlarında ilk deneme duruyorsa bir kez geri getirir. */
+const RE_LBL = /^Yanlış ve boş tekrarı/;
+let recRan = false;
+async function recoverRuns() {
+  if (recRan || !syncOn() || !P) return; recRan = true;
+  const pid = P.id, pre = "ml.e." + pid + ".", seen = LS.get("ml.geri." + pid, {});
+  const L = Object.entries(P.eng || {}).filter(([k, e]) => { const S0 = e && e.s, r = S0 && S0.run; return k.startsWith(pre) && r && r.mlid && RE_LBL.test(r.label || "") && !(S0.old || []).some(x => !RE_LBL.test(x.label || "")) && !seen[k + r.mlid]; });
+  if (!L.length) return;
+  const gid = await findGist(), revs = [];
+  for (let p = 1; p <= 10; p++) { const a = await gh("GET", "/gists/" + gid + "/commits?per_page=100&page=" + p); revs.push(...a); if (a.length < 100) break; }
+  const R = revs.map(x => ({ v: x.version, t: Date.parse(x.committed_at) })).sort((a, b) => b.t - a.t), cache = new Map(), got = [];
+  const at = async v => {
+    if (!cache.has(v)) {
+      const g = await gh("GET", "/gists/" + gid + "/" + v), f = (g.files || {})["p-" + pid + ".txt"];
+      let c = f && f.content; if (f && f.truncated) c = await (await fetchT(f.raw_url, { cache: "no-store" })).text();
+      cache.set(v, c ? await decJSON(c).catch(() => null) : null);
+    }
+    return cache.get(v);
+  };
+  for (const [k, e] of L) {
+    let T = e.s.run.mlid, hit = null; const T0 = T;
+    for (let i = 0, j = 0; i < R.length && j < 12; i++) {
+      if (R[i].t > T + 2000) continue;
+      j++; const o = await at(R[i].v), x = o && o.eng && o.eng[k] && o.eng[k].s && o.eng[k].s.run;
+      if (!x || !x.ans) continue;
+      if (RE_LBL.test(x.label || "")) { T = Math.min(T, x.mlid || T); continue; }   // tekrarın tekrarı: daha eskiye bak
+      hit = x; break;
+    }
+    if (P.id !== pid) return;
+    if (hit) {
+      const h = (P.hist || []).find(y => y.r === hit.mlid), cur = P.eng[k];
+      if (!cur || !cur.s || !cur.s.run || (S.cur && S.cur.ekey === k)) continue;   // test şu an açık: sonraki açılışta
+      if (!hit.finished) { hit.finished = true; const n = Object.keys(hit.ans).length; if (h && n < h.ok + h.bad) hit.label += " (kaydedilebilen " + n + " cevap)"; }
+      hit.srsd = 1; hit.onlyWrong = false; hit.filter = "";
+      const E2 = Object.assign({}, P.eng), s2 = JSON.parse(JSON.stringify(cur.s)); s2.old = (s2.old || []).filter(y => y.mlid !== hit.mlid).concat([hit]).sort((a, b) => a.mlid - b.mlid);
+      E2[k] = { at: Date.now(), s: s2 }; PS.set("eng", E2);
+      const it = S.cat.items.find(y => y.k === "test" && pre + y.sk === k);
+      if (it && h) { const res = testRes(); res[it.id] = { ok: h.ok, done: h.ok + h.bad, n: h.n, fin: true, at: Date.now(), r: hit.mlid }; PS.set("tres", res); }
+      if (it) got.push(it);
+      const mk = k.slice(pre.length), mx = (P.mx || {})[mk];                                     // soru bankası / karma denemesi
+      if (!it && h && mx && !mx.del) PS.set("mx", Object.assign({}, P.mx, { [mk]: Object.assign({}, mx, { ok: h.ok, bad: h.bad, done: h.ok + h.bad, n: h.n, fin: true, r: hit.mlid, at: Date.now() }) }));
+    }
+    seen[k + T0] = 1; LS.set("ml.geri." + pid, seen);
+  }
+  if (got.length) { syncSoon(); toast(got.length > 1 ? got.length + " testin ilk sonucu geri geldi" : "“" + got[0].t + "”: ilk sonucun geri geldi", "Aç", () => navTo("#/t/" + got[0].id), 15000); }
+}
 let syncT = 0;
 function syncSoon() { if (!syncOn()) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), 20000); }
 // Senkron sürerken yeniden çağrılırsa aynı işi bekler (eskiden hemen dönüyordu; Düello bunu sonsuz döngüye sokup uygulamayı donduruyordu)
@@ -832,6 +883,7 @@ async function syncRun(opts) {
   } catch (e) { SY.err = netMsg(String(e.message || e)); }
   SY.busy = false;
   if (SY.again) { SY.again = false; syncSoon(); }
+  if (!SY.err) setTimeout(() => recoverRuns().catch(() => { recRan = false; }), 1500);
   if (changedLocal && !(opts && opts.quiet) && passive()) { updateBadge(); route(); }
   return changedLocal;
 }
@@ -1142,15 +1194,28 @@ function cxGroups() {
   S.cat.items.forEach(it => { if (it.k === "test" && it.cx) slot(it.g, it.c).tests.push(it); else if (it.k === "cikmis") slot(it.g, it.c).pdfs.push(it); });
   (S.cat.todo || []).filter(t => t.kind === "cikmis").forEach(t => slot(t.g, t.c).pend.push(t));
   const order = S.cat.kurullar.map(k => k.id).concat(Object.keys(SPECIAL));
+  K.forEach((m, g) => { if (Array.from(m.values()).filter(r => r.tests.length).length > 1) slot(g, "Tüm Dersler").all = 1; });   // 2.7: bütün derslerin çıkmışları karışık
   return Array.from(K.entries()).sort((a, b) => order.indexOf(b[0]) - order.indexOf(a[0]))
-    .map(([g, m]) => ({ g, k: kurulById(g), rows: Array.from(m.values()).sort((a, b) => a.c.localeCompare(b.c, "tr")) }));
+    .map(([g, m]) => ({ g, k: kurulById(g), rows: Array.from(m.values()).sort((a, b) => (b.all || 0) - (a.all || 0) || a.c.localeCompare(b.c, "tr")) }));
+}
+const cxTests = g => S.cat.items.filter(i => i.k === "test" && i.cx && i.g === g);
+async function cxAll(g) {
+  const L = [], k = kurulById(g);
+  for (const t of cxTests(g)) { const b = await loadTest(t); b.data.forEach(q => L.push([t.id, q.id])); }
+  bankSheet((k && k.no ? "Kurul " + k.no + " " : "") + "çıkmışları", L, { c: "Tüm Dersler", back: "#/cikmis?g=" + g, bl: "Çıkmışlar" });
 }
 function cxCount() { let n = 0; cxGroups().forEach(G => { n += G.rows.length; }); return n; }
 function viewCikmis(q) {
   setNav("cikmis");
   const G = cxGroups(), R = testRes();
-  const card = r => {
-    const tests = r.tests.map(it => {
+  const card = (r, g) => {
+    let all = "";
+    if (r.all) {
+      const T = cxTests(g), n = T.reduce((a, t) => a + t.n, 0), qh = PS.get("qh", {}), pre = T.map(t => t.id + "|"), ks = Object.keys(qh).filter(k => pre.some(p => k.startsWith(p))), ok = ks.filter(k => qh[k].l).length;
+      all = '<button type="button" class="cxa" data-cxall="' + g + '">' + kindBox("test") + '<span class="tx"><b>Karışık çöz · ' + n + ' soru</b><small>' + (ks.length ? Math.min(ks.length, n) + " çözüldü · " + ok + " doğru" : "Bütün derslerin çıkmışları") + '</small><span class="pbar"><i style="width:' + Math.min(100, Math.round(100 * ks.length / n)) + '%"></i></span></span></button>'
+        + S.cat.items.filter(i => i.k === "test" && i.cxl && i.g === g).map(it => { const x = R[it.id]; return '<a class="cxa" href="#/t/' + it.id + '">' + kindBox("test") + '<span class="tx"><b>' + esc(it.t) + "</b><small" + (x && x.fin ? ' class="sc"' : "") + ">" + (x && x.fin ? "Son: " + x.ok + "/" + x.n + " doğru" : it.n + " soru") + "</small></span></a>"; }).join("");
+    }
+    const tests = all + r.tests.map(it => {
       const x = R[it.id];
       const st = x && x.fin ? "Son: " + x.ok + "/" + x.n + " doğru · %" + Math.round(100 * x.ok / x.n)
         : x && x.done ? "Devam ediyor · " + x.done + "/" + x.n : "Henüz çözmedin";
@@ -1164,9 +1229,10 @@ function viewCikmis(q) {
   };
   main().innerHTML = bar({ title: "Çıkmışlar", crumb: crumbs([["Tıp", "#/lib"], [donemOf(currentKurul().id).name, "#/lib"]]), back: S.nav > 1 ? "#/lib" : "" })
     + '<div class="page">'
-    + (G.length ? G.map(x => '<h2 class="sec" id="cx-' + x.g + '">' + esc(x.k ? (x.k.no ? "Kurul " + x.k.no + " · " + x.k.name : x.k.name) : x.g) + '</h2><div class="cxgrid">' + x.rows.map(card).join("") + "</div>").join("")
+    + (G.length ? G.map(x => '<h2 class="sec" id="cx-' + x.g + '">' + esc(x.k ? (x.k.no ? "Kurul " + x.k.no + " · " + x.k.name : x.k.name) : x.g) + '</h2><div class="cxgrid">' + x.rows.map(r => card(r, x.g)).join("") + "</div>").join("")
       : '<div class="card empty">Henüz çıkmış eklenmedi.</div>')
     + '<p class="note">Çözülebilir testte yalnız bu yılın slaytlarında karşılığı olan sorular var; her açıklama slayttan alıntı ve “Slayta git” içerir. Teste girmeyen sorular orijinal PDF’te duruyor.</p></div>';
+  $$("[data-cxall]").forEach(b => b.onclick = async () => { b.disabled = true; try { await cxAll(b.dataset.cxall); } catch (e) { toast("Sorular açılamadı; internet bağlantını denetle."); } b.disabled = false; });
   const g = q && q.get("g"), el = g && document.getElementById("cx-" + g);
   if (el) el.scrollIntoView();
 }
@@ -2367,9 +2433,12 @@ function onEngineSave(C, st) {
   let ok = 0, done = 0, bad = 0;
   r.ids.forEach(id => { const a = r.ans[id]; if (a !== undefined) { done++; if (C.byQ[id] && a === C.byQ[id].a) ok++; else bad++; } });
   if (!C.mix) {
-    const res = testRes();
-    res[C.it.id] = { ok, done, n: r.ids.length, fin: !!r.finished, at: Date.now() };
-    PS.set("tres", res);
+    // 2.7: "Son" sonuç asıl denemenindir; yanlışları yeniden çözmek ya da eski denemeyi açmak onu değiştirmez
+    const res = testRes(), old = res[C.it.id];
+    if (!(r.re && old) && !(old && old.r > r.mlid)) {
+      res[C.it.id] = { ok, done, n: r.ids.length, fin: !!r.finished, at: Date.now(), r: r.mlid };
+      PS.set("tres", res);
+    }
     setLast("test", { id: C.it.id });
   }
   if (r.finished) {
@@ -2384,7 +2453,7 @@ function onEngineSave(C, st) {
   if (!r.mlc) r.mlc = r.mode === "study" || r.finished ? r.ids.filter(id => r.ans[id] !== undefined) : [];   // 1.2'den önce başlamış deneme
   const srs = srsLoad(), qh = Object.assign({}, PS.get("qh", {})), td = today();
   let ch = false, chq = false, nNew = 0;
-  r.ids.forEach(id => {
+  if (!r.srsd) r.ids.forEach(id => {                // srsd: bitmiş deneme bir kez işlenir; sonradan açılınca tekrar listesine dokunmaz
     const q = C.byQ[id], a = r.ans[id];
     if (!q || a === undefined || !(r.finished || r.mode === "study")) return;
     const key = C.src ? C.src[id] : C.it.id + "|" + id;
@@ -2401,12 +2470,16 @@ function onEngineSave(C, st) {
     srs[key] = { b: 0, due: addDays(td, 1), w: (e ? e.w : 0) + 1, r: r.mlid, t: Date.now(), u: Date.now() };
     ch = true;
   });
+  if (r.finished) r.srsd = 1;
   if (chq) { PS.set("qh", qh); PS.set("days", addDayAnswers(Object.assign({}, PS.get("days", {})), nNew)); }
   if (ch) { srsSave(srs); updateBadge(); }
   const eng = Object.assign({}, PS.get("eng", {}));
   eng[C.ekey] = { at: Date.now(), s: JSON.parse(JSON.stringify(st)) };
   PS.set("eng", eng);
-  if (C.mix && done) mxKeep(PS.get("mix", null), { ok, bad, done, n: r.ids.length, fin: !!r.finished });
+  if (C.mix && done) {
+    const M = PS.get("mix", null), x = M && (PS.get("mx", {}))[M.k];
+    if (!x || x.del || !(r.re || x.r > r.mlid)) mxKeep(M, { ok, bad, done, n: r.ids.length, fin: !!r.finished, r: r.mlid });
+  }
 }
 /* 1.7: soru bankası, karma ve deste testlerinin sonuçları sen "Kaldır" diyene kadar saklanır (profilde mx) */
 const MX_MAX = 40;
@@ -2477,7 +2550,7 @@ async function viewTest(id) {
   if (id === "mix") {
     const M = PS.get("mix", null);
     if (!M) return notFound();
-    it = { id: "mix", k: "test", t: M.t, c: M.c || "Karma", g: M.g || "", n: M.ids.length, h: "", back: M.back };
+    it = { id: "mix", k: "test", t: M.t, c: M.c || "Karma", g: M.g || "", n: M.ids.length, h: "", back: M.back, bl: M.bl };
     back = M.back || "#/karma";
   } else {
     it = S.byId[id];
@@ -2486,7 +2559,7 @@ async function viewTest(id) {
   }
   setNav("lib", true);
   main().innerHTML = '<div class="fill">' + bar({
-    title: it.t, solid: 1, back, crumb: id === "mix" ? crumbs([[it.back ? "Desteye dön" : "Karma deneme", it.back || "#/karma"], [it.c, ""]]) : it.cx ? crumbs([["Tıp", "#/lib"], ["Çıkmışlar", "#/cikmis?g=" + it.g], [it.c, "#/lib/" + it.g + "/" + slug(it.c)]]) : crumbFor(it.g, it.c),
+    title: it.t, solid: 1, back, crumb: id === "mix" ? crumbs([[it.bl ? it.bl : it.back ? "Desteye dön" : "Karma deneme", it.back || "#/karma"], [it.c, ""]]) : it.cx ? crumbs([["Tıp", "#/lib"], ["Çıkmışlar", "#/cikmis?g=" + it.g], [it.c, "#/lib/" + it.g + "/" + slug(it.c)]]) : crumbFor(it.g, it.c),
     actions: '<button class="ibtn" id="fsb" title="Tam ekran">' + icon("full") + "</button>" + (id === "mix" ? "" : '<button class="ibtn" id="tinfo" title="Testin kaynakları">' + icon("info") + "</button>"),
   }) + '<div class="tsplit"><div class="tpane"><div class="loading"><div><div class="spin"></div>Test açılıyor…</div></div></div><aside class="spane" id="spane" hidden></aside></div></div>';
   if (id === "mix") { const m = await mixBlob(PS.get("mix", null)); blob = m.blob; extra = { mix: 1, src: m.src, srcC: m.srcC }; }
@@ -3356,7 +3429,7 @@ function bankSheet(title, L, ctx) {
       P = shuffled(P); if (st.f === "all") P.sort((a, b) => (qh[a[0] + "|" + a[1]] ? 1 : 0) - (qh[b[0] + "|" + b[1]] ? 1 : 0));
       P = sibTake(P, st.n);
       S.bankPref = { n: st.n, f: st.f, mode: st.mode };
-      mixReplace({ at: Date.now(), k: "mix:" + Date.now(), t: title + " · " + P.length + " soru", c: ctx.c, ids: shuffled(P), back: ctx.back, bk: ctx.c + "|" + title,
+      mixReplace({ at: Date.now(), k: "mix:" + Date.now(), t: title + " · " + P.length + " soru", c: ctx.c, ids: shuffled(P), back: ctx.back, bl: ctx.bl, bk: ctx.c + "|" + title,
         d: (st.f === "new" ? "Hiç çözmediğin" : st.f === "wrong" ? "Yanlış yaptığın" : "Önce çözmediklerin olmak üzere") + " sorular; bütün testlerden.", auto: { mode: st.mode, minutes: st.mode === "timed" ? P.length : 0 } });
       bg.close(); navTo("#/t/mix");
     };

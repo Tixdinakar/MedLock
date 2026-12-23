@@ -460,6 +460,7 @@ b.mp{font-size:14px;padding:2px 8px}
 .cxa .tx small{font-size:12px;color:var(--muted);line-height:1.35}
 .cxa .tx small.sc{color:var(--ok);font-weight:600}
 .cxa .tx small.ip{color:var(--flame);font-weight:600}
+button.cxa{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .cxa.pend{opacity:.6}
 .cxa.pend:hover{border-color:var(--line)}
 .pbar{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:4px}

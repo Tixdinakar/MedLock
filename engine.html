@@ -271,6 +271,7 @@ table.topics tr.weak td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
 .wl .k{font-family:var(--f-display);font-weight:700;font-size:20px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .wl .t{min-width:0}
 .wl .t p{margin:2px 0 0;font-family:var(--f-stem);font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl.old button{grid-template-columns:minmax(0,1fr) auto}.wl.old .t p{white-space:normal}.cover .oldp{margin-top:16px}
 .wl .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .wl .ans{font-family:var(--f-mono);font-size:12.5px;text-align:right;white-space:nowrap}
 .wl .ans .x{color:var(--bad)} .wl .ans .o{color:var(--ok)}
@@ -442,6 +443,28 @@ function setLabel(set){
   return COURSES[set].short;
 }
 
+// 2.7: eski denemeler (S.old, en çok 6): yeni deneme ya da "yanlışları yeniden çöz" öncekini silmez, listeye koyar
+const RE_LBL = /^Yanlış ve boş tekrarı/;
+function archRun(r){
+  if(!r || !answered(r)) return;
+  S.old = (S.old || []).filter(x => x.mlid !== r.mlid);
+  r.onlyWrong = false; r.filter = ""; r.confirm = false; r.paused = false; if(r.finished) r.srsd = 1;
+  S.old.push(r); S.old.sort((a, b) => a.mlid - b.mlid);
+  while(S.old.length > 6){ const i = S.old.findIndex(x => x.re); S.old.splice(i < 0 ? 0 : i, 1); }
+}
+function openRun(id){
+  const x = (S.old || []).find(o => String(o.mlid) === String(id)); if(!x) return;
+  const cur = S.run; S.old = S.old.filter(o => o !== x); archRun(cur);
+  S.run = x; S.view = x.finished ? "result" : "quiz"; sheetOpen = false; save(); render(true);
+}
+const runScore = r => { const s = stats(r); return s.ok + "/" + s.total + " · " + pct(s.ok, s.total); };
+function oldHTML(){
+  const A = (S.old || []).slice().reverse(); if(!A.length) return "";
+  return '<div class="panel oldp"><h2>Diğer denemelerin</h2><ul class="wl old">' + A.map(r => {
+    const u = nUns(r);
+    return '<li><button type="button" data-act="old" data-r="' + r.mlid + '"><span class="t"><span class="meta">' + new Date(r.mlid).toLocaleString("tr-TR", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) + ' · ' + MODE_NAME[r.mode] + '</span><p>' + esc(r.label) + '</p>' + (u ? '<span class="meta"><span class="wtag u" style="margin-left:0">' + u + ' soruda emin değildin</span></span>' : '') + '</span><span class="ans">' + (r.finished ? '<b>' + runScore(r) + '</b>' : answered(r) + '/' + r.ids.length + ' çözüldü') + '</span></button></li>';
+  }).join("") + '</ul></div>';
+}
 function blank(){ return { v:2, view:"start", set:"all", topics:TOPICS.slice(), mode:"study", minutes:0, shuffle:false, run:null }; }
 function load(){
   try{
@@ -455,6 +478,8 @@ function load(){
         else { s.run.ans = s.run.ans || {}; s.run.cur = Math.min(Math.max(0, s.run.cur|0), s.run.ids.length - 1); }
       }
     }
+    s.old = (Array.isArray(s.old) ? s.old : []).filter(r => r && Array.isArray(r.ids) && r.ans).map(r => { r.ids = r.ids.filter(id => byId[id]); return r; }).filter(r => r.ids.length);
+    if(s.run && RE_LBL.test(s.run.label || "")) s.run.re = 1;
     if(!(s.set === "all" || s.set === "custom" || COURSES[s.set])) s.set = "all";
     if(["study","exam","timed"].indexOf(s.mode) < 0) s.mode = "study";
     s.topics = Array.isArray(s.topics) ? s.topics.filter(k => k in tcount) : TOPICS.slice();
@@ -589,7 +614,7 @@ function startHTML(){
   if(r && !r.finished){
     resume = '<div class="resume"><button class="btn" type="button" data-act="resume">Kaldığın yerden devam et</button>'
       + '<p class="note">' + esc(r.label) + ' · ' + MODE_NAME[r.mode] + ' · ' + answered(r) + '/' + r.ids.length + ' cevaplı · ' + (r.mode === "timed" ? "kalan " + fmtTime(remaining(r)) : fmtTime(r.elapsed)) + '</p>'
-      + '<p class="note">Yeni deneme başlatırsan bu ilerleme silinir.</p></div>';
+      + '<p class="note">Yeni deneme başlatırsan bu deneme silinmez, aşağıdaki listede durur.</p></div>';
   } else if(r && r.finished){
     const st = stats(r);
     resume = '<div class="resume"><button class="btn" type="button" data-act="to-result">Son denemenin sonucunu gör</button>'
@@ -604,7 +629,7 @@ function startHTML(){
     + '<fieldset><legend>Nasıl çözmek istersin?</legend>' + modes + '</fieldset>'
     + '<label class="check"><input type="checkbox" id="opt-shuffle"' + (S.shuffle ? " checked" : "") + '> Soru sırasını karıştır</label>'
     + '<p class="warn" id="warn" hidden></p>'
-    + resume
+    + resume + oldHTML()
     + '</form>'
     + '<div class="gobar"><button class="btn primary go" type="submit" form="setup">Başla · <span id="go-n">' + nSel + '</span> soru</button></div>'
     + '<div class="dist"><p class="dist-h">Konu dağılımı</p>' + CFG.courses.map(distHTML).join("") + '</div></section>';
@@ -839,7 +864,9 @@ function resultHTML(){
     const ans = a === undefined ? '<span>Boş</span> · <span class="o">Doğru ' + L[q.a] + '</span>' : '<span class="x">Senin ' + L[a] + '</span> · <span class="o">Doğru ' + L[q.a] + '</span>';
     return '<li><button type="button" data-act="review" data-k="' + o.k + '" data-only="1"><span class="k">' + (o.k + 1) + '</span><span class="t"><span class="meta">' + (multi ? '<span class="cchip ' + CC(q.c) + '">' + esc(COURSES[q.c].short) + '</span>' : '') + esc(q.t) + (r.uns && r.uns[o.id] ? ' <span class="wtag u">emin değildin</span>' : pUns(r, o.id) ? ' <span class="wtag u">bir şıktan emin değildin</span>' : '') + '</span><p>' + esc(plain(q.q)) + '</p></span><span class="ans">' + ans + '</span></button></li>';
   }).join("") + '</ul>' : '<p class="empty">Yanlış ya da boş sorun yok. Bütün soruları doğru cevapladın.</p>';
+  const ilk = r.re ? (S.old || []).filter(x => !x.re && x.finished && x.mlid < r.mlid).pop() : null;
   return '<section class="result">'
+    + (ilk ? '<div class="actions"><button class="btn" type="button" data-act="old" data-r="' + ilk.mlid + '">← İlk sonucuna dön (' + runScore(ilk) + ')</button></div>' : '')
     + (r.timeUp ? '<div class="timeup">Süre doldu; deneme kendiliğinden bitirildi.</div>' : '')
     + '<div class="panel score"><div><div class="big">' + st.ok + '<small> / ' + st.total + '</small></div><div class="runlabel">' + esc(r.label) + ' · ' + MODE_NAME[r.mode] + ' · ' + fmtTime(r.elapsed) + (r.mode === "timed" ? " / " + fmtTime(r.limit) : "") + '</div></div>'
     + '<div class="kv"><div class="o"><b>' + st.ok + '</b><span>Doğru</span></div><div class="x"><b>' + st.bad + '</b><span>Yanlış</span></div><div><b>' + st.empty + '</b><span>Boş</span></div>'
@@ -849,6 +876,7 @@ function resultHTML(){
     + '<button class="btn" type="button" data-act="review" data-k="0" data-only="0">Bütün cevapları incele</button>'
     + (nUns(r) ? '<button class="btn" type="button" data-act="review" data-k="0" data-only="0" data-f="uns">Emin olmadıklarını incele (' + nUns(r) + ')</button>' : '')
     + '<button class="btn ghost" type="button" data-act="home">Yeni deneme</button></div>'
+    + oldHTML()
     + (window.ML && ML.fb ? ML.fb(r.mlid, st.ok, st.total) : '')
     + split
     + '<div class="panel"><h2>Konu analizi · en zayıftan güçlüye</h2>' + '<p class="note">' + (weakN ? 'En az 3 sorusunu cevapladığın ve %60’ın altında kalan ' + weakN + ' konu zayıf olarak işaretli.' : 'Zayıf konu yok.') + (full ? '' : ' Denemeyi yarıda bitirdiğin için boşlar zayıf sayılmadı.') + '</p>' + '<div class="tablewrap"><table class="topics"><thead><tr><th>Konu</th><th class="n">D</th><th class="n">Y</th><th class="n">B</th><th></th><th class="n">%</th></tr></thead><tbody>' + trows + '</tbody></table></div></div>'
@@ -885,9 +913,10 @@ function refreshCounts(){
 }
 
 /* ---------- actions ---------- */
-function startRun(ids, label, mode, minutes){
+function startRun(ids, label, mode, minutes, re){
+  archRun(S.run);
   const list = S.shuffle ? shuffle(ids) : ids.slice();
-  S.run = { mlid: Date.now(), mlc: [], label, ids:list, ans:{}, cur:0, finished:false, elapsed:0, mode, limit: mode === "timed" ? minutes * 60 : 0, onlyWrong:false, confirm:false, timeUp:false };
+  S.run = { mlid: Date.now(), mlc: [], label, ids:list, ans:{}, cur:0, finished:false, elapsed:0, mode, limit: mode === "timed" ? minutes * 60 : 0, re: re ? 1 : 0, onlyWrong:false, confirm:false, timeUp:false };
   S.view = "quiz"; sheetOpen = false; save(); render(true);
 }
 function choose(i){
@@ -912,6 +941,7 @@ document.addEventListener("click", e => {
   switch(act){
     case "resume": S.view = "quiz"; save(); render(true); break;
     case "to-result": if(r && r.finished){ S.view = "result"; save(); render(true); } break;
+    case "old": openRun(el.dataset.r); break;
     case "home": S.view = "start"; save(); render(true); break;
     case "choose": { const r3 = S.run, i3 = +el.dataset.i; if(r3 && r3.om && r3.om[r3.ids[r3.cur]] && r3.om[r3.ids[r3.cur]][i3] === "x") break; choose(i3); break; }
     case "otool": { const r2 = S.run; if(!r2 || r2.finished) break; const id2 = r2.ids[r2.cur], i2 = +el.dataset.i, m2 = el.dataset.m; r2.om = r2.om || {}; const o2 = r2.om[id2] = r2.om[id2] || {}; if(o2[i2] === m2) delete o2[i2]; else o2[i2] = m2; if(m2 === "x" && o2[i2] === "x" && r2.ans && r2.ans[id2] === i2 && !revealed(r2, id2)) { delete r2.ans[id2]; } save(); render(); break; }
@@ -961,7 +991,7 @@ document.addEventListener("click", e => {
     }
     case "retry": {
       const ids = r.ids.filter(id => status(r, id) !== "ok");
-      if(ids.length){ const m = r.mode === "timed" ? "exam" : r.mode; startRun(ids, "Yanlış ve boş tekrarı · " + ids.length + " soru", m, 0); }
+      if(ids.length){ const m = r.mode === "timed" ? "exam" : r.mode; startRun(ids, "Yanlış ve boş tekrarı · " + ids.length + " soru", m, 0, 1); }
       break;
     }
     case "tp-all": S.topics = TOPICS.slice(); save(); document.querySelectorAll('input[name="topic"]').forEach(i => { i.checked = true; }); refreshCounts(); break;

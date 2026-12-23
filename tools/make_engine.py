@@ -537,6 +537,49 @@ PATCHES += [
 ]
 
 
+# 2.7 (23 Ara, Buğra: "yanlışları yeniden çözünce ilk sonucum yok oldu"): biten/yarım deneme yeni denemeyle silinmez, S.old'da durur
+PATCHES += [
+    ("function blank(){", """// 2.7: eski denemeler (S.old, en çok 6): yeni deneme ya da "yanlışları yeniden çöz" öncekini silmez, listeye koyar
+const RE_LBL = /^Yanlış ve boş tekrarı/;
+function archRun(r){
+  if(!r || !answered(r)) return;
+  S.old = (S.old || []).filter(x => x.mlid !== r.mlid);
+  r.onlyWrong = false; r.filter = ""; r.confirm = false; r.paused = false; if(r.finished) r.srsd = 1;
+  S.old.push(r); S.old.sort((a, b) => a.mlid - b.mlid);
+  while(S.old.length > 6){ const i = S.old.findIndex(x => x.re); S.old.splice(i < 0 ? 0 : i, 1); }
+}
+function openRun(id){
+  const x = (S.old || []).find(o => String(o.mlid) === String(id)); if(!x) return;
+  const cur = S.run; S.old = S.old.filter(o => o !== x); archRun(cur);
+  S.run = x; S.view = x.finished ? "result" : "quiz"; sheetOpen = false; save(); render(true);
+}
+const runScore = r => { const s = stats(r); return s.ok + "/" + s.total + " · " + pct(s.ok, s.total); };
+function oldHTML(){
+  const A = (S.old || []).slice().reverse(); if(!A.length) return "";
+  return '<div class="panel oldp"><h2>Diğer denemelerin</h2><ul class="wl old">' + A.map(r => {
+    const u = nUns(r);
+    return '<li><button type="button" data-act="old" data-r="' + r.mlid + '"><span class="t"><span class="meta">' + new Date(r.mlid).toLocaleString("tr-TR", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) + ' · ' + MODE_NAME[r.mode] + '</span><p>' + esc(r.label) + '</p>' + (u ? '<span class="meta"><span class="wtag u" style="margin-left:0">' + u + ' soruda emin değildin</span></span>' : '') + '</span><span class="ans">' + (r.finished ? '<b>' + runScore(r) + '</b>' : answered(r) + '/' + r.ids.length + ' çözüldü') + '</span></button></li>';
+  }).join("") + '</ul></div>';
+}
+function blank(){"""),
+    ("    if(!(s.set === \"all\" || s.set === \"custom\"", """    s.old = (Array.isArray(s.old) ? s.old : []).filter(r => r && Array.isArray(r.ids) && r.ans).map(r => { r.ids = r.ids.filter(id => byId[id]); return r; }).filter(r => r.ids.length);
+    if(s.run && RE_LBL.test(s.run.label || "")) s.run.re = 1;
+    if(!(s.set === "all" || s.set === "custom\""""),
+    ("function startRun(ids, label, mode, minutes){\n", "function startRun(ids, label, mode, minutes, re){\n  archRun(S.run);\n"),
+    ("limit: mode === \"timed\" ? minutes * 60 : 0, onlyWrong:false", "limit: mode === \"timed\" ? minutes * 60 : 0, re: re ? 1 : 0, onlyWrong:false"),
+    ("+ \" soru\", m, 0); }", "+ \" soru\", m, 0, 1); }"),
+    ("    case \"home\": S.view = \"start\"", "    case \"old\": openRun(el.dataset.r); break;\n    case \"home\": S.view = \"start\""),
+    ("Yeni deneme başlatırsan bu ilerleme silinir.", "Yeni deneme başlatırsan bu deneme silinmez, aşağıdaki listede durur."),
+    ("    + resume\n", "    + resume + oldHTML()\n"),
+    ("  return '<section class=\"result\">'\n", """  const ilk = r.re ? (S.old || []).filter(x => !x.re && x.finished && x.mlid < r.mlid).pop() : null;
+  return '<section class="result">'
+    + (ilk ? '<div class="actions"><button class="btn" type="button" data-act="old" data-r="' + ilk.mlid + '">← İlk sonucuna dön (' + runScore(ilk) + ')</button></div>' : '')
+"""),
+    ("data-act=\"home\">Yeni deneme</button></div>'\n", "data-act=\"home\">Yeni deneme</button></div>'\n    + oldHTML()\n"),
+    ("\n.wl .meta{", "\n.wl.old button{grid-template-columns:minmax(0,1fr) auto}.wl.old .t p{white-space:normal}.cover .oldp{margin-top:16px}\n.wl .meta{"),
+]
+
+
 def apply_patches(s, strict=True):
     for a, b in PATCHES:
         if b in s:
