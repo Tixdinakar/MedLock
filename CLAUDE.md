@@ -52,7 +52,7 @@ python3 tools/medlock.py test-load <id> x.json        # … ve geri yaz (refs + 
 python3 tools/medlock.py final 2027-05-15 2027-05-31  # final dönemi (K4 bitişi → bütünleme); final sınavı 24.05.2027
 python3 tools/medlock.py sinav 2026-11-13 "Kanser ve Kök Hücre" --t Vize --gun 5   # ana sayfada sınav uyarısı; --gun kaç gün önceden (ortak dersler ve seçmeliler 5; kurul sınavı 14, dönem finali 21), --rm siler
 #   Sınav eklenince ya da tarihi değişince Buğra'nın Google Takvim'ine de yaz (Calendar connector; açıklamada "MedLock'tan eklendi", önce aynı sınav var mı bak). Tahmini K3/K4 tarihleri takvimde "(tahmini)"; kesinleşince güncelle.
-python3 tools/medlock.py uyut "Kanser ve Kök Hücre"   # dersin soru/kartları tekrara yalnız sınavına 14 gün kala gelir, son sınav geçince hiç (16 Kas: Kanser vizesi geçti; final tarihi gelince `sinav ... --t Final` ekle); --rm geri alır, argümansız liste
+python3 tools/medlock.py uyut "Kanser ve Kök Hücre"   # dersin soru/kartları tekrara yalnız sınavına 14 gün kala gelir, son sınav geçince hiç (Kanser ve Kök Hücre: vize 13.11, final 18.12.2026 geçti, ders bitti; 23 Ara'da işlendi); --rm geri alır, argümansız liste
 python3 tools/medlock.py vurgu redoks-tepkimeleri-slayt 9 41:02 "Redoks 1" "Hoca ne dedi (slayta göre düzeltilmiş)" [--soru] [--rm]   # ses kaydındaki hoca vurgusu
 python3 tools/medlock.py konu [--force]               # not/özet → slayt destesi bağı (kn); add-doc kendisi de tahmin eder
 python3 tools/medlock.py saat                         # kurul provası için ders saatleri (kurullar[].saat, d/plan'dan)
