@@ -4,8 +4,11 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.6.3";
+const VERSION = "2.6.4";
 const CHANGES = [
+  { v: "2.6.4", d: "2026-12-23", l: [
+    "Tam ekranda Gemini’yi kapatınca üstte kalan gri şerit artık sayfayı kaydırınca da gidiyor, dokunman gerekmiyor"
+  ] },
   { v: "2.6.3", d: "2026-12-23", l: [
     "“Çıkmışın aslı” artık o sorunun üstünde, okunacak boyda açılıyor ve soru sarıyla işaretli geliyor",
     "Testte yandan açılan slayt ve çıkmış penceresine büyüteç geldi (sürgüyle 4 kata kadar, çift dokununca da büyür)",
@@ -276,7 +279,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "7d142370de";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "188e910f81";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2192,13 +2195,29 @@ function fsRearm() {
 document.addEventListener("visibilitychange", () => { visAt = Date.now(); if (document.visibilityState === "visible" && FS && FS.lost) fsRearm(); });
 // 2.6.3: tam ekrandayken yanda Gemini açılıp kapanınca Android üstte (durum çubuğunun yerinde) gri şerit bırakıyor; pencere eski
 // boyuna dönmüyor (Buğra'nın videosu). Tam ekrandan çıkıp girince düzeliyor, bunu ilk dokunuşta kendimiz yapıyoruz.
+// 2.6.4: Buğra dokunmuyor, yalnız kaydırıyor; tarayıcı kaydırmayı "dokunuş" saymadığı için ilk hareketi biz kaydırıyoruz
+// (touchmove engellenir, pointerup gelir). Ondan önce dokunuş istemeyen yollar denenir (fwDurt).
 let FW = null, FWR = false;                                      // FW: tam ekranın asıl ölçüsü, FWR: tazeleme sürüyor
 function fwArm() {
   if (!FW || FW.arm || FWR) return;
   const w = FW, docs = [document], fr = $(".tpane iframe");
   try { if (fr && fr.contentDocument) docs.push(fr.contentDocument); } catch (e) {}
-  const off = () => { (w.arm || []).forEach(d => ["pointerup", "click"].forEach(e => d.removeEventListener(e, g, true))); w.arm = null; };
+  let tx = 0, ty = 0, el = null;
+  const ts = e => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; el = null; };
+  const tm = e => {
+    if (e.touches.length !== 1 || !e.cancelable || e.defaultPrevented) return;
+    const t = e.touches[0], dx = tx - t.clientX, dy = ty - t.clientY;
+    if (!el) {
+      const D = e.target.ownerDocument || document, W = D.defaultView;
+      for (el = e.target; el && el !== D.body && el !== D.documentElement; el = el.parentElement) { if (el.matches && el.matches("input,canvas")) return (el = null); if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(W.getComputedStyle(el).overflowY)) break; }
+      if (!el || el === D.body || el === D.documentElement) el = D.scrollingElement;
+    }
+    e.preventDefault(); tx = t.clientX; ty = t.clientY;
+    if (el) { el.scrollTop += dy; el.scrollLeft += dx; }
+  };
+  const off = () => { (w.arm || []).forEach(d => { ["pointerup", "click"].forEach(e => d.removeEventListener(e, g, true)); d.removeEventListener("touchstart", ts, true); d.removeEventListener("touchmove", tm, true); }); w.arm = null; };
   const g = async e => {
+    if (e.type === "pointerup" && e.pointerType === "mouse") return;   // farede click gelir
     off();
     if (FW !== w || !document.fullscreenElement || !fwEksik(w)) return;
     if (e.target.closest && e.target.closest(".fsx,[data-sfull]")) return;   // zaten tam ekrandan çıkıyor
@@ -2206,9 +2225,19 @@ function fwArm() {
     try { await document.exitFullscreen(); if (FS || $("#spane.sfull")) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (x) {}
     FWR = false;
     if (!document.fullscreenElement) { if (FS) { FS.lost = true; fsRearm(); } }
-    else { w.dene = (w.dene || 0) + 1; }
+    else { w.dene = (w.dene || 0) + 1; setTimeout(() => { if (FW === w && document.fullscreenElement && fwEksik(Object.assign({}, w, { dene: 0 }))) logErr("Gri şerit tazelemeyle gitmedi: " + innerHeight + "/" + w.h + ", ekran " + screen.height, "tam ekran"); }, 1200); }
   };
-  w.arm = docs; docs.forEach(d => ["pointerup", "click"].forEach(e => d.addEventListener(e, g, true)));
+  w.arm = docs; docs.forEach(d => { ["pointerup", "click"].forEach(e => d.addEventListener(e, g, true)); d.addEventListener("touchstart", ts, { capture: true, passive: true }); d.addEventListener("touchmove", tm, { capture: true, passive: false }); });
+}
+// Dokunmadan: pencere özelliğini değiştirip Android'e yeniden ölçtürür (çentik ayarı, sonra yön kilidini bulunduğu yönde açıp kapama)
+async function fwDurt(w) {
+  const bek = ms => new Promise(r => setTimeout(r, ms)), hala = () => FW === w && !FWR && document.fullscreenElement && fwEksik(w);
+  const m = document.querySelector('meta[name="viewport"]');
+  if (m && hala()) { const c = m.content; m.content = c.replace("viewport-fit=cover", "viewport-fit=auto"); await bek(150); m.content = c; await bek(350); }
+  if (hala() && screen.orientation && screen.orientation.lock) {
+    try { await screen.orientation.lock(screen.orientation.type); await bek(250); } catch (e) {}
+    try { screen.orientation.unlock(); } catch (e) {}
+  }
 }
 // Aynı ende ama biraz kısa: şerit kalmış (klavye çok daha fazla kısaltır). İki denemede düzelmezse bırakılır.
 const fwEksik = w => innerWidth === w.w && w.h - innerHeight > 8 && w.h - innerHeight < 100 && (w.dene || 0) < 2;
@@ -2216,7 +2245,7 @@ window.addEventListener("resize", () => setTimeout(() => {
   if (!FW || FWR || !document.fullscreenElement) return;
   if (innerWidth === FW.w && innerHeight > FW.h) FW.h = innerHeight;
   if (innerWidth === FW.w && innerHeight === FW.h) FW.dene = 0;
-  if (fwEksik(FW)) fwArm();
+  if (fwEksik(FW) && !FW.arm) { fwArm(); fwDurt(FW); }
 }, 500));
 document.addEventListener("fullscreenchange", () => {
   if (FWR) return;
