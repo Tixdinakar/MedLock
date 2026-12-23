@@ -203,6 +203,39 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     ok(Math.abs(a - c) < 0.05 && Math.abs(a - e) < 0.05, "yan pencere: slayt kaydı " + [a, c, e].map(x => x.toFixed(2)).join(" → "));
   });
 
+  await step("Ara ver Saat'i de duraklatır", async () => {
+    const clk = () => pg.evaluate(() => JSON.parse(localStorage.getItem("ml.clk") || "{}"));
+    // Test yarım kaldıysa soruda ya da "devam et" kapağında açılır
+    const inQuiz = async f => {
+      await f.waitForSelector('[data-act="pause"], [data-act="resume"], button.go');
+      if (await f.$('[data-act="pause"]')) return;
+      if (await f.$('[data-act="resume"]')) await f.click('[data-act="resume"]');
+      else { await f.check('input[name="mode"][value="study"]'); await f.click("button.go"); }
+      await f.waitForSelector('[data-act="pause"]');
+    };
+    await pg.goto(BASE + "#/saat"); await tap('[data-ca="start"]');
+    ok((await clk()).run, "Saat başlamadı");
+    await pg.goto(BASE + "#/t/bk-redoks-den");
+    const fr = await (await pg.waitForSelector(".tpane iframe")).contentFrame();
+    await inQuiz(fr);
+    await sleep(1500);
+    await fr.click('[data-act="pause"]'); await sleep(200);
+    const a = await clk(); await sleep(2500); const a2 = await clk();
+    ok(!a.run && a.tp && a.phase === "work" && a2.acc === a.acc, "Ara ver Saat'i durdurmadı " + JSON.stringify(a2));
+    await fr.click('[data-act="unpause"]'); await sleep(200);
+    const c = await clk();
+    ok(c.run && !c.tp && c.phase === "work" && Math.abs(c.acc - a.acc) < 0.01, "Devam et Saat'i sürdürmedi " + JSON.stringify(c));
+    // Elle duraklatılmış Saat'e dokunulmaz
+    await pg.goto(BASE + "#/saat"); await tap('[data-ca="pause"]');
+    await pg.goto(BASE + "#/t/bk-redoks-den");
+    const f2 = await (await pg.waitForSelector(".tpane iframe")).contentFrame();
+    await inQuiz(f2);
+    await f2.click('[data-act="pause"]'); await sleep(200); await f2.click('[data-act="unpause"]'); await sleep(200);
+    ok(!(await clk()).run, "elle duraklatılan Saat kendiliğinden başladı");
+    await pg.goto(BASE + "#/saat"); await tap('[data-ca="stop"]');
+    log.push("Ara ver + Saat tamam");
+  });
+
   await b.close();
   console.log(JSON.stringify({ ok: !fails.length, fails, log }, null, 1));
   if (fails.length) process.exitCode = 1;

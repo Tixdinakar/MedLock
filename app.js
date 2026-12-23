@@ -4,8 +4,11 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.6.1";
+const VERSION = "2.6.2";
 const CHANGES = [
+  { v: "2.6.2", d: "2026-12-23", l: [
+    "Testte “Ara ver”e basınca çalışan Saat de duraklıyor, “Devam et” deyince o da kaldığı yerden sürüyor"
+  ] },
   { v: "2.6.1", d: "2026-12-22", l: [
     "Çıkmış sorularında açıklamanın altı sadeleşti: aynı bilgi hem yazıda hem “Çıkmışın aslı” düğmesinde tekrarlanmıyor"
   ] },
@@ -267,7 +270,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "cdf5805aab";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "f6d69da6bf";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2168,7 +2171,7 @@ window.MLBridge = function (win) {
   });
   return {
     // 2.0: testte "Ara ver": ara süresi çalışma süresine sayılmaz
-    pause(on) { if (on) { actNow(); TRK.paused = 1; } else { TRK.paused = 0; TRK.t = Date.now(); } },
+    pause(on) { if (on) { actNow(); TRK.paused = 1; } else { TRK.paused = 0; TRK.t = Date.now(); } clkTest(on); },
     btn(qid) {
       const r = C.blob.refs[qid], d = r && S.byId[r[0]];
       if (!d) return cxOrig(C.byQ[qid]);
@@ -3817,6 +3820,7 @@ function clkAdvance(c) {
 }
 function clkAction(a) {
   const c = clkGet(), T = TECH[c.tech] || TECH.sw;
+  delete c.tp;
   if (a === "start") {
     if (c.phase === "idle") { c.cyc = 0; clkStartPhase(c, "work", T.w ? T.w * 60 : 0); }
     else if (!c.run) { c.t0 = Date.now(); c.run = true; }
@@ -3825,6 +3829,14 @@ function clkAction(a) {
   else if (a === "break" && c.phase === "work") { clkFlush(c); const w = clkEl(c); c.cyc = (c.cyc || 0) + 1; clkStartPhase(c, "break", Math.min(30, Math.max(3, Math.round(w / 60 / 5))) * 60); }
   else if (a === "skip" && c.phase === "break") { clkStartPhase(c, "work", T.w ? T.w * 60 : 0); }
   clkSet(c); clockTick(true);
+}
+// 2.6.2: testte "Ara ver" Saat'i de duraklatır; "Devam et" yalnız testin duraklattığını (tp) sürdürür, elle duraklatılana dokunmaz
+function clkTest(on) {
+  const c = clkGet();
+  if (on ? !c.run || c.phase === "idle" : !c.tp) return;
+  clkAction(on ? "pause" : "start");
+  if (on) clkSet(Object.assign(clkGet(), { tp: 1 }));
+  toast(on ? "Saat de duraklatıldı" : "Saat devam ediyor");
 }
 let clkI = 0, clkLast = 0;
 function clockTick(force) {
