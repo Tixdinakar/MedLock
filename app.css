@@ -886,3 +886,8 @@ body:has(>.fsx) #spane .shead{padding-right:58px}
 .scgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
 .scbox .sch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px 6px}
 .scbox .scf{margin:0;padding:10px 14px 12px;border-top:1px solid var(--line);font-size:13.5px}
+
+/* 2.7.1: kart tuşları ipucu, yalnız fareli cihazda */
+.keyh{display:none;text-align:center;font-size:13px;color:var(--muted);margin:14px 0 0}
+.keyh kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 7px;margin:0 3px 0 12px}
+@media (hover:hover) and (pointer:fine){.keyh{display:block}}

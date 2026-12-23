@@ -166,6 +166,27 @@ async function openTest(pg, href) {
       ok(await pg.$("#rcopy"), name + ": Ayarlar'da hata bildirimi ve Kopyala yok");
       await pg.evaluate(() => document.getElementById("hb").scrollIntoView());
       await shot("11-ayarlar");
+      // 2.7.1: kart tuşları
+      if (name === "tablet") {
+        for (const h of ["#/kartlar/calis?d=" + encodeURIComponent("h:nukleotitlerin-yapi-ve-islevleri-kart") + "&all=1", "#/sozluk?t=kart"]) {
+          await pg.goto(BASE + h); await pg.waitForSelector("#fl", { timeout: 20000 });
+          const no = () => pg.$eval(".qprog span", e => parseInt(e.textContent));
+          const bk = () => pg.$eval("#fl", e => e.classList.contains("back"));
+          ok(await no() === 1 && !(await bk()), h + ": ilk kart");
+          await pg.keyboard.press("Space"); ok(await bk(), h + ": Boşluk çevirmedi");
+          await pg.keyboard.press("Space"); ok(!(await bk()), h + ": Boşluk geri çevirmedi");
+          await pg.keyboard.press("ArrowRight"); ok(await no() === 2, h + ": → geçmedi");
+          await pg.keyboard.press("Space"); await pg.keyboard.press("ArrowLeft"); ok(await no() === 3 && !(await bk()), h + ": ← geçmedi");
+          if (h.includes("calis")) {   // Yazarak: kutu doluyken tuşlar yazıya ait, boşken karta
+            await sleep(600); ok(await pg.evaluate(() => { const v = Object.values(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith("ml.p.")))).cs || {}); return v.length; }) === 2, h + ": kart sonucu kaydedilmedi");
+            await pg.click('[data-m="yaz"]'); await pg.type("#kt", "a b"); await pg.keyboard.press("ArrowLeft");
+            ok(await no() === 3 && await pg.$eval("#kt", e => e.value) === "a b", h + ": yazarken tuşlar karta gitti");
+            await pg.fill("#kt", ""); await pg.keyboard.press("ArrowRight"); ok(await no() === 4, h + ": boş kutuda → geçmedi");
+            await pg.click('[data-m="cevir"]');
+          }
+          await shot("kart-tuslari-" + h.slice(2, 7).replace("/", ""));
+        }
+      }
     } catch (e) { fails.push(name + ": " + e.message.split("\n")[0]); }
     await ctx.close();
   }

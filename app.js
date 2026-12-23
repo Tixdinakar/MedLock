@@ -4,8 +4,9 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.7";
+const VERSION = "2.7.1";
 const CHANGES = [
+  { v: "2.7.1", d: "2026-12-23", l: ["Bilgisayarda kartlar klavyeyle: sağ ok Bildim, sol ok Bilemedim (kartı çevirmeden de geçer), Boşluk kartı çevirir"] },
   { v: "2.7", d: "2026-12-23", l: [
     "Yanlışları yeniden çözünce ya da yeni denemeye başlayınca ilk sonucun artık silinmiyor: oranlar, cevapların ve emin olmadıkların sonuç sayfasındaki “Diğer denemelerin” listesinde duruyor",
     "Senkron açıksa, daha önce bu yüzden kaybolan sonuçlar eski kayıtlarda aranıp geri getiriliyor",
@@ -287,7 +288,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "951a360130";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "254b84102f";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2855,6 +2856,20 @@ function deckEdit() {
   draw();
 }
 
+/* 2.7.1: bilgisayarda kart tuşları (Buğra): → Bildim, ← Bilemedim (kart çevrilmeden de geçer), Boşluk çevirir.
+   Kartı çizen yer #fl öğesine kk = { flip, yes, no } koyar; cevap kutusu doluyken tuşlar yazıya aittir. */
+const KEYH = '<p class="keyh"><kbd>←</kbd> Bilemedim <kbd>Boşluk</kbd> Çevir <kbd>→</kbd> Bildim</p>';
+document.addEventListener("keydown", e => {
+  const right = e.key === "ArrowRight", left = e.key === "ArrowLeft", sp = e.key === " ";
+  if (!(right || left || sp) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  const fl = $("#fl"), kk = fl && fl.kk, t = e.target;
+  if (!kk || $(".sheet-bg")) return;
+  if (t && t.closest && t.closest("input, textarea, select, [contenteditable]") && !(t.id === "kt" && !t.value)) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (sp) kk.flip(); else if (right) kk.yes(); else kk.no();
+});
+
 async function cardStudy(q) {
   setNav("kartlar");
   const s0 = csLoad(), t = today();
@@ -2906,19 +2921,20 @@ async function cardStudy(q) {
       + (!st.back && st.mode === "cevir" ? '<div class="muted small" style="margin-top:14px">Cevabı görmek için dokun</div>' : "") + "</div></div>"
       + (ask ? '<div class="kin"><input id="kt" autocomplete="off" placeholder="' + (st.mode === "yaz" ? "Cevabını yaz" : "Boşluğa geleni yaz") + '"><button class="btn primary" id="kc">Kontrol</button></div><div class="qnav"><button class="btn" id="kskip">Bilmiyorum, göster</button></div>' : "")
       + (st.back ? '<div class="qnav kgr"><button class="btn" data-g="0">Bilemedim</button><button class="btn" data-g="1">Zorlandım</button><button class="btn primary" data-g="2">Bildim</button></div><div class="row-btns" style="justify-content:center;margin-top:10px">' + slideBtn(c) + "</div>"
-        : st.mode === "cevir" || !ask ? '<div class="qnav"><button class="btn primary" id="flip">Çevir</button></div>' : "");
+        : st.mode === "cevir" || !ask ? '<div class="qnav"><button class="btn primary" id="flip">Çevir</button></div>' : "") + KEYH;
     const flip = () => { st.back = true; draw(); };
     $("#fl").onclick = e => { if (e.target.closest("a,button")) return; if (!st.back && !ask) flip(); };
     const fb = $("#flip"); if (fb) fb.onclick = flip;
     const kt = $("#kt");
     if (kt) { kt.focus(); const go = () => { st.typed = kt.value.trim(); flip(); }; $("#kc").onclick = go; kt.onkeydown = e => { if (e.key === "Enter") go(); }; $("#kskip").onclick = () => { st.typed = ""; flip(); }; }
-    $$("[data-g]", cv).forEach(b => b.onclick = () => {
-      const g = +b.dataset.g;
+    const grade = g => {
       if (!st.again.has(c.key) || g) cardGrade(c, g);
       st.n[g]++;
       if (g === 0 && !st.again.has(c.key)) { st.again.add(c.key); C.push(c); }
       st.i++; st.back = false; st.typed = ""; draw();
-    });
+    };
+    $$("[data-g]", cv).forEach(b => b.onclick = () => grade(+b.dataset.g));
+    $("#fl").kk = { flip: () => { st.back = !st.back; st.typed = ""; draw(); }, yes: () => grade(2), no: () => grade(0) };
     $$("[data-m]", cv).forEach(b => b.onclick = () => { st.mode = b.dataset.m; LS.set("ml.cmode", st.mode); st.back = false; st.typed = ""; draw(); });
   };
   draw();
@@ -3101,7 +3117,8 @@ async function viewSession(q) {
       let back = false;
       const dc = () => {
         box.innerHTML = head + '<div class="card flash' + (back ? " back" : "") + '" id="fl"><div><div class="side-l">' + esc(it.c) + " · " + esc(c[0]) + '</div><div class="fx" style="margin-top:10px">' + (back ? c[2] : c[1]) + "</div></div></div>"
-          + '<div class="qnav">' + (back ? '<button class="btn" id="no">Bilemedim</button><button class="btn primary" id="yes">Bildim</button>' : '<button class="btn primary" id="flip">Cevabı göster</button>') + "</div>";
+          + '<div class="qnav">' + (back ? '<button class="btn" id="no">Bilemedim</button><button class="btn primary" id="yes">Bildim</button>' : '<button class="btn primary" id="flip">Cevabı göster</button>') + "</div>" + KEYH;
+        $("#fl").kk = { flip: () => { back = !back; dc(); }, yes: () => grade(true), no: () => grade(false) };
         $("#fl").onclick = () => { back = true; dc(); };
         if (!back) $("#flip").onclick = () => { back = true; dc(); };
         else { $("#yes").onclick = () => grade(true); $("#no").onclick = () => grade(false); }
@@ -3768,12 +3785,14 @@ async function viewLexicon(q) {
         + '<div class="qprog"><span>' + (st.i % order.length + 1) + " / " + order.length + '</span><div class="prog"><i style="width:' + Math.round(100 * ((st.i % order.length) + 1) / order.length) + '%;background:var(--accent)"></i></div></div>'
         + '<div class="card flash' + (st.back ? " back" : "") + '" id="fl"><div><div class="side-l">' + esc(c[0]) + '</div><div class="fx" style="margin-top:10px">' + (st.back ? c[2] : c[1]) + "</div>" + (st.back ? "" : '<div class="muted small" style="margin-top:14px">Anlamını görmek için dokun</div>') + "</div></div>"
         + '<div class="qnav">' + (st.back ? '<button class="btn" id="no">Bilemedim</button><button class="btn primary" id="yes">Bildim</button>' : '<button class="btn primary" id="flip">Çevir</button>') + "</div>"
-        + '<p class="note">“Bilemedim” dediklerin Tekrar listesine düşer.</p>';
+        + '<p class="note">“Bilemedim” dediklerin Tekrar listesine düşer.</p>' + KEYH;
       const nx = () => { st.i++; st.back = false; draw(); };
       $("#fl").onclick = () => { st.back = !st.back; draw(); };
       const fl = $("#flip"); if (fl) fl.onclick = () => { st.back = true; draw(); };
       const y = $("#yes"); if (y) y.onclick = nx;
-      const n = $("#no"); if (n) n.onclick = () => { srsMarkWrong("lat|" + k); toast("Tekrar listesine eklendi"); nx(); };
+      const wr = () => { srsMarkWrong("lat|" + k); toast("Tekrar listesine eklendi"); nx(); };
+      const n = $("#no"); if (n) n.onclick = wr;
+      $("#fl").kk = { flip: () => { st.back = !st.back; draw(); }, yes: nx, no: wr };
       $$(".chip", box).forEach(b => b.onclick = () => { st.d = b.dataset.d; st.i = 0; st.back = false; order = shuf(deck()); draw(); });
     };
     draw(); return;
@@ -3859,7 +3878,7 @@ async function viewRoots(q, tab, top) {
       body = '<div class="qprog"><span>' + (s2.i % s2.order.length + 1) + " / " + s2.order.length + '</span><div class="prog"><i style="width:' + Math.round(100 * ((s2.i % s2.order.length) + 1) / s2.order.length) + '%;background:var(--accent)"></i></div><button class="ibtn" id="shf" title="Karıştır">' + icon("shuffle") + "</button></div>"
         + '<div class="card flash' + (s2.back ? " back" : "") + '" id="fl"><div><div class="side-l">' + esc(c[0]) + (s2.back ? " · anlamı" : "") + '</div><div class="fx" style="margin-top:10px">' + (s2.back ? c[2] : c[1]) + "</div>" + (s2.back ? "" : '<div class="muted small" style="margin-top:14px">Anlamını görmek için dokun</div>') + "</div></div>"
         + '<div class="qnav">' + (s2.back ? '<button class="btn" id="no">Bilemedim</button><button class="btn primary" id="yes">Bildim</button>' : '<button class="btn primary" id="flip">Çevir</button>') + "</div>"
-        + '<p class="note">Slaytlarında en sık geçen kökler önce gelir. “Bilemedim” dediklerin Tekrar listesine düşer.</p>';
+        + '<p class="note">Slaytlarında en sık geçen kökler önce gelir. “Bilemedim” dediklerin Tekrar listesine düşer.</p>' + KEYH;
     }
     $("#lx").innerHTML = (tab !== "kk" ? '<div class="sbox">' + icon("search") + '<input id="lq" type="search" placeholder="Terim, kök ya da anlam: hepat, kan, emi" autocomplete="off" value="' + esc(st.q) + '"></div>' : "") + tabs + body;
     const lq = $("#lq");
@@ -3870,11 +3889,13 @@ async function viewRoots(q, tab, top) {
       $("#fl").onclick = () => { s2.back = !s2.back; draw(); };
       const fl = $("#flip"); if (fl) fl.onclick = () => { s2.back = true; draw(); };
       const y = $("#yes"); if (y) y.onclick = nx;
-      const n = $("#no"); if (n) n.onclick = () => {
+      const wr = () => {
         const S2 = srsLoad(), key = "lex|" + s2.order[s2.i % s2.order.length], e = S2[key];
         S2[key] = { b: 0, due: addDays(today(), 1), w: (e ? e.w : 0) + 1, t: Date.now(), u: Date.now() }; srsSave(S2); updateBadge();
         toast("Tekrar listesine eklendi"); nx();
       };
+      const n = $("#no"); if (n) n.onclick = wr;
+      $("#fl").kk = { flip: () => { s2.back = !s2.back; draw(); }, yes: nx, no: wr };
       $("#shf").onclick = () => { s2.order = s2.order.slice().sort(() => Math.random() - .5); s2.i = 0; s2.back = false; draw(); };
     }
   };
