@@ -236,6 +236,30 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     log.push("Ara ver + Saat tamam");
   });
 
+  await step("çıkmışın aslı soruda açılır, gri şerit ilk dokunuşta tazelenir", async () => {
+    await pg.goto("about:blank");                                  // önceki adımın sahte tam ekranı kalmasın
+    await pg.goto(BASE + "#/t/bk-k2-cikmis");
+    const fr = await (await pg.waitForSelector(".tpane iframe")).contentFrame();
+    await fr.waitForSelector("button.go"); await fr.check('input[name="mode"][value="study"]'); await fr.click("button.go"); await sleep(400);
+    await fr.click('[data-act="choose"][data-i="0"]'); await sleep(200); await fr.click(".ml-cx"); await sleep(1500);
+    const q = await pg.evaluate(() => { const d = document.querySelector("#spane .doc"), m = d.querySelector(".qmark"); if (!m) return null; const a = d.getBoundingClientRect(), r = m.getBoundingClientRect(); return { y: r.top - a.top, h: a.height, z: +d.style.getPropertyValue("--z") }; });
+    ok(q && q.y > 0 && q.y < q.h * 0.5 && q.z > 1, "çıkmışın aslı sorunun üstünde açılmadı " + JSON.stringify(q));
+    await tap("#spane [data-sclose]");
+    await tap("#fsb"); await sleep(1000);
+    const r = await pg.evaluate(async () => {
+      if (!document.fullscreenElement) return "tam ekran yok";
+      const h = innerHeight, n = { x: 0, r: 0 }, E = document.exitFullscreen.bind(document), R = Element.prototype.requestFullscreen;
+      document.exitFullscreen = () => { n.x++; return E(); }; Element.prototype.requestFullscreen = function (o) { n.r++; delete window.innerHeight; return R.call(this, o); };
+      Object.defineProperty(window, "innerHeight", { configurable: true, get: () => h - 32 }); window.dispatchEvent(new Event("resize"));
+      window.__n = n; await new Promise(s => setTimeout(s, 700)); return "";
+    });
+    ok(!r, String(r));
+    await fr.click(".q, .stem, h2, body", { position: { x: 5, y: 5 } }); await sleep(1500);
+    const e = await pg.evaluate(() => ({ n: window.__n, fs: !!document.fullscreenElement, sh: document.querySelector("#shell").classList.contains("fs") }));
+    ok(e.n.x === 1 && e.n.r === 1 && e.fs && e.sh, "gri şerit: tam ekran tazelenmedi " + JSON.stringify(e));
+    log.push("çıkmışın aslı + gri şerit tamam");
+  });
+
   await b.close();
   console.log(JSON.stringify({ ok: !fails.length, fails, log }, null, 1));
   if (fails.length) process.exitCode = 1;

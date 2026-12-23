@@ -4,8 +4,14 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.6.2";
+const VERSION = "2.6.3";
 const CHANGES = [
+  { v: "2.6.3", d: "2026-12-23", l: [
+    "“Çıkmışın aslı” artık o sorunun üstünde, okunacak boyda açılıyor ve soru sarıyla işaretli geliyor",
+    "Testte yandan açılan slayt ve çıkmış penceresine büyüteç geldi (sürgüyle 4 kata kadar, çift dokununca da büyür)",
+    "Test tam ekrandayken yan pencerenin kendi tam ekran düğmesi köşedeki düğmenin altında kalıyordu, düzeldi",
+    "Tam ekranda yanda Gemini açıp kapatınca üstte kalan gri şerit ilk dokunuşta gidiyor"
+  ] },
   { v: "2.6.2", d: "2026-12-23", l: [
     "Testte “Ara ver”e basınca çalışan Saat de duraklıyor, “Devam et” deyince o da kaldığı yerden sürüyor"
   ] },
@@ -270,7 +276,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "f6d69da6bf";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "7d142370de";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2021,7 +2027,7 @@ function viewDoc(id, page, q) {
 
 /* ---------- slide panel (from tests & review) ---------- */
 let slideTok = null;
-function openSlide(docId, pages, est, start) {
+function openSlide(docId, pages, est, start, qid) {
   start = start || pages[0];
   const isEst = p => est instanceof Set ? est.has(p) : !!est;
   const hq = pages.map(p => (isEst(p) && est instanceof Set ? "~" : "") + p).join(",") + (est === true ? "&e=1" : "");
@@ -2033,12 +2039,64 @@ function openSlide(docId, pages, est, start) {
   if (!pane) { pane = document.createElement("aside"); pane.className = "spane"; pane.id = "spane"; pane.dataset.float = "1"; document.body.appendChild(pane); }
   pane.hidden = false;
   pane.innerHTML = '<div class="shead"><button class="ibtn" data-sclose aria-label="Kapat">' + icon(innerWidth < 900 ? "back" : "close") + '</button><div class="t">' + esc(it.t)
-    + "<small>" + (est === true ? "Tahmini " : "") + (it.k === "slayt" ? "slayt " : "sayfa ") + esc(pages.length > 6 ? pages.length + " sayfa işaretli" : pages.map(p => (isEst(p) && est instanceof Set ? "~" : "") + p).join(", ")) + " · " + esc(it.c) + '</small></div><button type="button" class="ibtn" data-sfull title="Tam ekran">' + icon("expand") + '</button></div><div class="doc"></div>';
+    + "<small>" + (est === true ? "Tahmini " : "") + (it.k === "slayt" ? "slayt " : "sayfa ") + esc(pages.length > 6 ? pages.length + " sayfa işaretli" : pages.map(p => (isEst(p) && est instanceof Set ? "~" : "") + p).join(", ")) + " · " + esc(it.c) + '</small></div><button type="button" class="ibtn" data-szoom title="Yakınlaştır" aria-label="Yakınlaştır">' + icon("zoom") + '</button><button type="button" class="ibtn" data-sfull title="Tam ekran">' + icon("expand") + '</button></div><div class="doc"></div>';
   pane._v = mountDoc($(".doc", pane), it, start, { highlight: pages, est });
+  paneZoom(pane, start, (it.qb || {})[qid], (PS.get("rot", {})[it.x + "/" + start] || {}).a);
   $("[data-sclose]", pane).onclick = () => closeSlide(false);
   $("[data-sfull]", pane).onclick = () => (pane._full ? spFull(pane, false) : spFull(pane, true));
   if (!wasOpen || !slideTok) slideTok = ovOpen(() => closeSlide(true));   // telefonun geri tuşu paneli kapatsın
   S.cleanup.push(() => { slideTok = null; closeSlide(true); });
+}
+// 2.6.3: slayt panelinde yakınlaştırma (büyüteç sürgü açar, çift dokunma 1× ↔ okunur boy). Çıkmışın aslında sorunun
+// sayfadaki yeri biliniyorsa (katalogda qb: [sol, üst, en, boy, satır boyu, yok?], tools/cx_yer.py) o soru okunur boyda açılır ve işaretlenir.
+function paneZoom(pane, page, qb, rot) {
+  const d = $(".doc", pane), fig = d.querySelector('.pg[data-p="' + page + '"]');
+  if (rot) qb = null;
+  let z = 1, elle = false;
+  const set = (v, box) => {
+    v = Math.round(Math.min(4, Math.max(1, v)) * 100) / 100;
+    const cw = d.clientWidth, ch = d.clientHeight, top = d.getBoundingClientRect().top;
+    const f = box ? fig : $$(".pg", d).find(x => x.getBoundingClientRect().bottom > top + ch / 3) || fig;
+    const r = f.getBoundingClientRect(), kx = r.width ? (cw / 2 - r.left + d.getBoundingClientRect().left) / r.width : .5, ky = r.height ? (top + ch / 3 - r.top) / r.height : 0;
+    z = v; d.style.setProperty("--z", z); d.classList.toggle("zoomed", z > 1);
+    const place = () => {
+      const w = f.offsetWidth, h = f.querySelector(".pgi").offsetHeight;
+      if (box) { d.scrollTop = Math.max(0, f.offsetTop + h * box[1] / 100 - Math.min(ch * .16, 110)); d.scrollLeft = f.offsetLeft + w * box[0] / 100 - Math.max(10, (d.clientWidth - w * box[2] / 100) / 2); }
+      else { d.scrollTop += f.getBoundingClientRect().top + ky * f.offsetHeight - (top + ch / 3); d.scrollLeft = f.offsetLeft + kx * w - cw / 2; }
+    };
+    place();
+    const lb = $(".zmp b", pane), rg = $(".zmp input", pane);
+    if (lb) lb.textContent = z.toFixed(2).replace(/0$/, "").replace(".", ",") + "×"; if (rg && +rg.value !== z) rg.value = z;
+    return place;
+  };
+  // Okunur boy: geniş panelde satır panele sığar, dar telefonda yazı en az ~13 px olur (yana kaydırılır)
+  const boy = b => { const cw = d.clientWidth, sig = 94 / b[2], oku = 13 / (b[4] / 100 * cw); return Math.min(cw < 560 ? Math.max(sig, oku) : sig, Math.max(1, 26 / (b[4] / 100 * cw)), 4); };
+  const fit = () => {
+    if (!qb || elle || !d.isConnected) return;
+    const place = set(boy(qb), qb);
+    let dur = false; const st = () => { dur = true; };
+    ["pointerdown", "wheel", "touchstart"].forEach(e => d.addEventListener(e, st, { once: true, passive: true }));
+    [60, 250, 600, 1000].forEach(t => setTimeout(() => { if (!dur && !elle && d.isConnected) place(); }, t));   // görsel yüklenince ve tam ekran geçişinde yer oturur
+  };
+  if (qb && !qb[5]) {
+    const m = document.createElement("div"); m.className = "qmark";
+    m.style.cssText = "left:" + Math.max(0, qb[0] - 1) + "%;top:" + Math.max(0, qb[1] - .5) + "%;width:" + Math.min(100, qb[2] + 2) + "%;height:" + (qb[3] + 1) + "%";
+    fig.querySelector(".pgi").append(m);
+  }
+  pane._fit = fit;
+  requestAnimationFrame(() => requestAnimationFrame(fit));
+  const go = v => { elle = true; set(v); };
+  $("[data-szoom]", pane).onclick = () => {
+    const o = $(".zmp", pane); if (o) return o.remove();
+    const pn = document.createElement("div"); pn.className = "zmp";
+    pn.innerHTML = '<button class="ibtn sm" data-zd="-0.2" aria-label="Küçült">−</button><input type="range" min="1" max="4" step="0.05" value="' + z + '" aria-label="Yakınlaştırma"><button class="ibtn sm" data-zd="0.2" aria-label="Büyüt">+</button><b></b><button class="btn sm ghost" data-z1>1×</button>';
+    $(".shead", pane).after(pn);
+    $("input", pn).oninput = e => go(+e.target.value);
+    $$("[data-zd]", pn).forEach(b => b.onclick = () => go(z + +b.dataset.zd));
+    $("[data-z1]", pn).onclick = () => go(1);
+    $("b", pn).textContent = z.toFixed(2).replace(/0$/, "").replace(".", ",") + "×";
+  };
+  d.addEventListener("dblclick", e => { if (e.target.closest(".pg")) go(z > 1 ? 1 : qb ? boy(qb) : 1.8); });
 }
 // 2.5.3: testteki slayt panelinde tam ekran. Eskiden slaytın kendi sayfasına gidiyordu; geri dönünce test yeniden açılıp
 // sonuç/açıklama ekranı kayboluyordu (Buğra). Artık panel yerinde büyür; geri tuşu ya da düğme yalnız tam ekrandan çıkarır.
@@ -2046,7 +2104,7 @@ function spFull(pane, on, fromPop) {
   if (on) {
     if (pane._full) return;
     const keep = fsAnchor();
-    pane.classList.add("sfull"); keep();
+    pane.classList.add("sfull"); keep(); if (pane._fit) pane._fit();
     const b = $("[data-sfull]", pane); if (b) { b.innerHTML = icon("unfull"); b.title = "Tam ekrandan çık"; }
     fsReq();
     pane._full = ovOpen(() => spFull(pane, false, true));
@@ -2055,7 +2113,7 @@ function spFull(pane, on, fromPop) {
   if (!pane._full) return;
   const tok = pane._full; pane._full = null;
   const keep = fsAnchor();
-  pane.classList.remove("sfull"); keep();
+  pane.classList.remove("sfull"); keep(); if (pane._fit) pane._fit();
   const b = $("[data-sfull]", pane); if (b) { b.innerHTML = icon("expand"); b.title = "Tam ekran"; }
   if (document.fullscreenElement && !FS) { try { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   if (!fromPop) ovDone(tok); else { const i = OV.indexOf(tok); if (i >= 0) OV.splice(i, 1); }
@@ -2132,7 +2190,41 @@ function fsRearm() {
   f.arm = docs.map(d => { d.addEventListener("pointerup", g, true); d.addEventListener("click", g, true); return [d, g]; });
 }
 document.addEventListener("visibilitychange", () => { visAt = Date.now(); if (document.visibilityState === "visible" && FS && FS.lost) fsRearm(); });
+// 2.6.3: tam ekrandayken yanda Gemini açılıp kapanınca Android üstte (durum çubuğunun yerinde) gri şerit bırakıyor; pencere eski
+// boyuna dönmüyor (Buğra'nın videosu). Tam ekrandan çıkıp girince düzeliyor, bunu ilk dokunuşta kendimiz yapıyoruz.
+let FW = null, FWR = false;                                      // FW: tam ekranın asıl ölçüsü, FWR: tazeleme sürüyor
+function fwArm() {
+  if (!FW || FW.arm || FWR) return;
+  const w = FW, docs = [document], fr = $(".tpane iframe");
+  try { if (fr && fr.contentDocument) docs.push(fr.contentDocument); } catch (e) {}
+  const off = () => { (w.arm || []).forEach(d => ["pointerup", "click"].forEach(e => d.removeEventListener(e, g, true))); w.arm = null; };
+  const g = async e => {
+    off();
+    if (FW !== w || !document.fullscreenElement || !fwEksik(w)) return;
+    if (e.target.closest && e.target.closest(".fsx,[data-sfull]")) return;   // zaten tam ekrandan çıkıyor
+    FWR = true;
+    try { await document.exitFullscreen(); if (FS || $("#spane.sfull")) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (x) {}
+    FWR = false;
+    if (!document.fullscreenElement) { if (FS) { FS.lost = true; fsRearm(); } }
+    else { w.dene = (w.dene || 0) + 1; }
+  };
+  w.arm = docs; docs.forEach(d => ["pointerup", "click"].forEach(e => d.addEventListener(e, g, true)));
+}
+// Aynı ende ama biraz kısa: şerit kalmış (klavye çok daha fazla kısaltır). İki denemede düzelmezse bırakılır.
+const fwEksik = w => innerWidth === w.w && w.h - innerHeight > 8 && w.h - innerHeight < 100 && (w.dene || 0) < 2;
+window.addEventListener("resize", () => setTimeout(() => {
+  if (!FW || FWR || !document.fullscreenElement) return;
+  if (innerWidth === FW.w && innerHeight > FW.h) FW.h = innerHeight;
+  if (innerWidth === FW.w && innerHeight === FW.h) FW.dene = 0;
+  if (fwEksik(FW)) fwArm();
+}, 500));
 document.addEventListener("fullscreenchange", () => {
+  if (FWR) return;
+  if (document.fullscreenElement) setTimeout(() => { if (document.fullscreenElement && !FW) FW = { w: innerWidth, h: innerHeight }; }, 700);
+  else FW = null;
+});
+document.addEventListener("fullscreenchange", () => {
+  if (FWR) return;
   const sp = $("#spane");
   if (!document.fullscreenElement && !FS && sp && sp._full) {      // panel tam ekranındayken sistem tam ekranı kapandı (geri hareketi)
     setTimeout(() => { if (!document.fullscreenElement && !document.hidden && Date.now() - visAt > 2000 && sp._full) spFull(sp, false); }, 400);
@@ -2167,7 +2259,7 @@ window.MLBridge = function (win) {
     else if (b.dataset.mlh) {
       const h = b.dataset.mlh.split(",");
       openSlide(b.dataset.mld, h.map(x => +x.replace("~", "")), new Set(h.filter(x => x[0] === "~").map(x => +x.slice(1))), +b.dataset.mlp);
-    } else openSlide(b.dataset.mld, b.dataset.mlp.split(",").map(Number), b.dataset.est === "1");
+    } else openSlide(b.dataset.mld, b.dataset.mlp.split(",").map(Number), b.dataset.est === "1", 0, b.dataset.mlq);
   });
   return {
     // 2.0: testte "Ara ver": ara süresi çalışma süresine sayılmaz
@@ -2210,7 +2302,7 @@ function cxOrig(q) {
   if (!m) return "";
   const t = fold(m[1].trim()), d = S.cat.items.find(i => i.k === "cikmis" && fold(i.t) === t) || S.cat.items.find(i => i.k === "cikmis" && fold(i.t).startsWith(t.slice(0, 18)));
   if (!d) return "";
-  return '<button type="button" class="ml-go ml-cx" data-mld="' + d.id + '" data-mlp="' + m[2] + '" data-est="0">' + icon("star", "ml-ic") + '<span class="ml-t">Çıkmışın aslı<small>' + esc(d.t) + " · sayfa " + m[2] + (m[3] ? " · " + esc(m[3]) : "") + '</small></span><span class="ml-arrow">→</span></button>';
+  return '<button type="button" class="ml-go ml-cx" data-mld="' + d.id + '" data-mlp="' + m[2] + '" data-est="0" data-mlq="' + esc(q.id) + '">' + icon("star", "ml-ic") + '<span class="ml-t">Çıkmışın aslı<small>' + esc(d.t) + " · sayfa " + m[2] + (m[3] ? " · " + esc(m[3]) : "") + '</small></span><span class="ml-arrow">→</span></button>';
 }
 // Doğru ama tahminle bilinen soru tekrar listesine girer (yarın sorulur, aralık uzamaz)
 function guessAdd(C, qid) {

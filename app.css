@@ -876,3 +876,8 @@ button.tag.bq{cursor:pointer;background:var(--surface-2)}
 .shell.fs ~ .zmp,.zmp.fs{top:12px}
 .fsz{right:calc(58px + env(safe-area-inset-right, 0px))}
 body:has(.shell.fs) .zmp{top:calc(58px + var(--sat, 0px))}
+
+/* 2.6.3: çıkmışın aslında sorunun yeri; slayt panelinde yakınlaştırma sürgüsü */
+.qmark{position:absolute;pointer-events:none;background:rgba(255,213,61,.26);box-shadow:0 0 0 2px rgba(214,158,0,.85);border-radius:4px;mix-blend-mode:multiply}
+body:has(>.fsx) #spane .shead{padding-right:58px}
+.spane .zmp{position:static;transform:none;width:auto;max-width:none;margin:8px 8px 0;box-shadow:none;flex:none}
