@@ -881,3 +881,7 @@ body:has(.shell.fs) .zmp{top:calc(58px + var(--sat, 0px))}
 .qmark{position:absolute;pointer-events:none;background:rgba(255,213,61,.26);box-shadow:0 0 0 2px rgba(214,158,0,.85);border-radius:4px;mix-blend-mode:multiply}
 body:has(>.fsx) #spane .shead{padding-right:58px}
 .spane .zmp{position:static;transform:none;width:auto;max-width:none;margin:8px 8px 0;box-shadow:none;flex:none}
+/* 2.6.5: sınav puanları, her ders tek kutu */
+.scgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+.scbox .sch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px 6px}
+.scbox .scf{margin:0;padding:10px 14px 12px;border-top:1px solid var(--line);font-size:13.5px}

@@ -4,8 +4,11 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.6.4";
+const VERSION = "2.6.5";
 const CHANGES = [
+  { v: "2.6.5", d: "2026-12-23", l: [
+    "Sınav puanlarında her dersin tek kutusu var: vize, final ve ortalama aynı yerde"
+  ] },
   { v: "2.6.4", d: "2026-12-23", l: [
     "Tam ekranda Gemini’yi kapatınca üstte kalan gri şerit artık sayfayı kaydırınca da gidiyor, dokunman gerekmiyor"
   ] },
@@ -279,7 +282,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "188e910f81";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "ae2420fc5d";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -3147,7 +3150,7 @@ const kchips = (sel, attr) => '<div class="chips kchips">' + kurulChoices().conc
 function pastExams() {
   const t = today(), out = [];
   S.cat.kurullar.forEach(k => { if (k.end && k.end < t && S.cat.items.some(i => i.g === k.id)) out.push({ key: k.id, d: k.end, label: "Kurul " + k.no + " sınavı", g: k.id }); });
-  (S.cat.sinavlar || []).forEach(x => { if (x.d < t && !donemler().some(d => d.name === x.c)) out.push({ key: "s:" + x.d + ":" + x.c, d: x.d, label: x.c + " " + (x.t || "sınavı").toLocaleLowerCase("tr"), c: x.c }); });
+  (S.cat.sinavlar || []).forEach(x => { if (x.d < t && !donemler().some(d => d.name === x.c)) out.push({ key: "s:" + x.d + ":" + x.c, d: x.d, label: x.c + " " + (x.t || "sınavı").toLocaleLowerCase("tr"), c: x.c, t: x.t || "Sınav" }); });
   return out.sort((a, b) => b.d.localeCompare(a.d));
 }
 function scoreSheet(x, done) {
@@ -3160,19 +3163,42 @@ function scoreSheet(x, done) {
     const nt = x.c && needTxt(x.c); toast(nt ? "Kaydedildi. " + nt : "Kaydedildi", null, null, nt ? 9000 : 0); done && done();
   };
 }
+// 2.6.5: vize ve final ayrı kutu değil, her ders tek kutu (Buğra)
+const scoreAsk = () => { const R = PS.get("real", {}); return pastExams().filter(x => dayDiff(x.d, today()) <= 30 && !(R[x.key] && (R[x.key].p != null || R[x.key].x))); };
 function scoreCard() {
-  const R = PS.get("real", {}), x = pastExams().find(x => dayDiff(x.d, today()) <= 30 && !(R[x.key] && (R[x.key].p != null || R[x.key].x)));
-  if (!x) return "";
-  return '<div class="card scorec" data-sk="' + esc(x.key) + '"><div class="txt"><b>' + esc(x.label) + ' nasıl geçti?</b><span class="muted small">Puanını yaz; İlerleme’de denemelerdeki başarınla yan yana durur.</span></div>'
-    + '<div class="row-btns"><button class="btn primary" data-sc="1">Puanı yaz</button><button class="btn ghost" data-sc="0">Geç</button></div></div>';
+  const A = scoreAsk(), x = A[0]; if (!x) return "";
+  const L = x.c ? A.filter(y => y.c === x.c).sort((a, b) => a.d.localeCompare(b.d)) : [x], k = L.map(y => y.key).join("|");
+  return '<div class="card scorec" data-sk="' + esc(k) + '"><div class="txt"><b>' + esc(L.length > 1 ? x.c + " nasıl geçti?" : x.label + " nasıl geçti?") + '</b><span class="muted small">Puanını yaz; İlerleme’de denemelerdeki başarınla yan yana durur.</span></div>'
+    + '<div class="row-btns">' + L.map(y => '<button class="btn primary" data-sc="' + esc(y.key) + '">' + (L.length > 1 ? esc(exName(y)) + " puanı" : "Puanı yaz") + "</button>").join("") + '<button class="btn ghost" data-sc="">Geç</button></div></div>';
 }
+const exName = x => String(x.t || "Sınav").replace(/\s*\(.*\)\s*$/, "");      // "Final (14:00)" → "Final"
 function bindScoreCard() {
   const c = $(".scorec"); if (!c) return;
-  const x = pastExams().find(x => x.key === c.dataset.sk);
   $$("[data-sc]", c).forEach(b => b.onclick = () => {
-    if (b.dataset.sc === "1") return scoreSheet(x, () => route());
-    const R = Object.assign({}, PS.get("real", {})); R[x.key] = Object.assign({}, R[x.key], { x: 1, at: Date.now() }); PS.set("real", R); c.remove();
+    if (b.dataset.sc) return scoreSheet(pastExams().find(x => x.key === b.dataset.sc), () => route());
+    const R = Object.assign({}, PS.get("real", {}));
+    c.dataset.sk.split("|").forEach(k => { R[k] = Object.assign({}, R[k], { x: 1, at: Date.now() }); });
+    PS.set("real", R); route();
   });
+}
+// İlerleme › Sınav puanların: her ders kendi kutusunda (vize, final, ortalama); kurul sınavları bir kutuda
+function scoreBoxes() {
+  const R = PS.get("real", {}), P0 = pastExams().filter(x => (R[x.key] && R[x.key].p != null) || dayDiff(x.d, today()) <= 120);
+  const pt = x => R[x.key] && R[x.key].p != null ? R[x.key].p : null, say = v => String(Math.round(v * 10) / 10).replace(".", ",");
+  const den = f => { const hs = PS.get("hist", []).filter(f); return hs.length ? "denemelerde %" + Math.round(100 * hs.reduce((a, h) => a + h.ok / h.n, 0) / hs.length) + " (" + hs.length + ")" : ""; };
+  const row = (x, ad, alt) => '<div class="crow"><div class="txt"><b>' + esc(ad) + '</b><div class="muted small">' + fdate(x.d, true) + (alt ? " · " + alt : "") + "</div></div>"
+    + (x.ileri ? '<span class="muted small">' + dayDiff(today(), x.d) + " gün kaldı</span>" : pt(x) != null ? '<span class="n">' + say(pt(x)) + ' puan</span><button class="btn ghost" data-sx="' + esc(x.key) + '">Değiştir</button>' : '<button class="btn" data-sx="' + esc(x.key) + '">Puanı yaz</button>') + "</div>";
+  const K = P0.filter(x => !x.c), C = new Map();
+  P0.filter(x => x.c).forEach(x => { if (!C.has(x.c)) C.set(x.c, []); C.get(x.c).push(x); });
+  (S.cat.sinavlar || []).forEach(x => { if (C.has(x.c) && x.d >= today()) C.get(x.c).push({ d: x.d, c: x.c, t: x.t, key: "", ileri: 1 }); });
+  const kutu = Array.from(C.entries()).map(([c, L]) => {
+    L.sort((a, b) => a.d.localeCompare(b.d));
+    const W = (S.cat.dersnot || {})[c], al = re => { const x = L.find(y => re.test(y.t || "")); return x && !x.ileri ? pt(x) : null; }, v = al(/vize|ara/i), f = al(/final/i), d = den(h => cMatch(h.c, c));
+    const alt = W && v != null && f != null ? "Ortalama <b>" + say((v * W.vize + f * W.final) / 100) + "</b> · vize %" + W.vize + ", final %" + W.final + " · geçme " + (W.gec || 50) : v != null && needTxt(c) ? esc(needTxt(c)) : "";
+    return '<div class="card scbox"><div class="sch"><i class="cdot" style="background:' + ccol(c) + '"></i><b>' + esc(c) + "</b>" + (d ? '<span class="muted small">' + d + "</span>" : "") + "</div>" + L.map(x => row(x, exName(x), "")).join("") + (alt ? '<p class="scf">' + alt + "</p>" : "") + "</div>";
+  });
+  if (!K.length && !kutu.length) return "";
+  return '<h2 class="sec">Sınav puanların</h2><div class="scgrid">' + (K.length ? '<div class="card scbox"><div class="sch"><b>Kurul sınavları</b></div>' + K.map(x => row(x, x.label, x.g ? den(h => h.g === x.g) : "")).join("") + "</div>" : "") + kutu.join("") + "</div>";
 }
 function viewProgress() {
   setNav("ilerleme");
@@ -3201,8 +3227,7 @@ function viewProgress() {
       }).join("") + (mm.size && rest ? '<div class="mrow more"><span class="tn muted">' + rest + " konudan henüz soru çözmedin</span></div>" : "") + "</details>";
   }).join("");
   const H = PS.get("hist", []).slice().reverse().filter(h => !gs || gs.has(h.g));
-  const W = weakTopics(gs), R = PS.get("real", {});
-  const scores = pastExams().filter(x => (R[x.key] && R[x.key].p != null) || dayDiff(x.d, today()) <= 120);
+  const W = weakTopics(gs);
   main().innerHTML = bar({ title: "İlerleme", crumb: syncOn() ? "Bütün cihazlarındaki çalışman" : "Bu cihazdaki çalışman" }) + '<div class="page narrow">'
     + '<div class="stat4"><div class="card"><b>' + myStreak() + '</b><span>günlük seri</span></div><div class="card"><b>' + dayN(days, t) + '</b><span>bugün soru</span></div>'
     + '<div class="card"><b>' + (wkT ? fmtDur(wkT) : wkQ) + "</b><span>" + (wkT ? "bu hafta çalışma" : "bu hafta soru") + '</span></div><div class="card"><b>' + (ft.n ? "%" + Math.round(100 * ft.k / ft.n) : "–") + "</b><span>ilk denemede doğru · 7 gün</span></div></div>"
@@ -3212,10 +3237,7 @@ function viewProgress() {
     + '<p class="note" style="margin-top:6px">Her konuda soruların ilk denemedeki son sonucuna göre. En az 3 soru çözülen ve %60’ın altında kalan konular zayıf sayılır.</p>'
     + (W.length ? '<div class="row-btns" style="margin-bottom:10px"><a class="btn flame" href="#/karma?w=1' + (gs ? "&g=" + sel : "") + '">' + icon("mix") + "Zayıf " + W.length + " konudan karma deneme</a></div>" : "")
     + (courseBlocks || '<div class="card empty">Bu seçimde henüz test yok.</div>')
-    + (scores.length ? '<h2 class="sec">Sınav puanların</h2><div class="card">' + scores.map(x => {
-      const hs = PS.get("hist", []).filter(h => x.g ? h.g === x.g : cMatch(h.c, x.c)), avg = hs.length ? Math.round(100 * hs.reduce((a, h) => a + h.ok / h.n, 0) / hs.length) : null;
-      return '<div class="crow"><div class="txt"><b>' + esc(x.label) + '</b><div class="muted small">' + fdate(x.d, true) + (avg != null ? " · denemelerde %" + avg + " (" + hs.length + ")" : "") + (x.c && /vize|ara/i.test(x.label) && needTxt(x.c) ? "<br>" + esc(needTxt(x.c)) : "") + '</div></div>' + (R[x.key] && R[x.key].p != null ? '<span class="n">' + R[x.key].p + ' puan</span><button class="btn ghost" data-sx="' + esc(x.key) + '">Değiştir</button>' : '<button class="btn" data-sx="' + esc(x.key) + '">Puanı yaz</button>') + '</div>';
-    }).join("") + "</div>" : "")
+    + scoreBoxes()
     + '<h2 class="sec">Deneme geçmişi</h2>' + (H.length ? '<div class="card">' + H.slice(0, 40).map(h => {
       return '<div class="crow"><i class="cdot" style="background:' + ccol(h.c) + '"></i><div class="txt"><b>' + esc(ct(h.c, h.t)) + '</b><div class="muted small">' + fdate(isoDay(new Date(h.at)), true) + " · " + h.ok + "D " + h.bad + "Y " + (h.n - h.ok - h.bad) + 'B</div></div><span class="n">' + h.ok + "/" + h.n + " · %" + Math.round(100 * h.ok / h.n) + "</span></div>";
     }).join("") + "</div>" : '<div class="card empty">Bitirdiğin denemeler burada listelenir.</div>')
