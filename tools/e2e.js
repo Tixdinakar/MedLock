@@ -144,7 +144,7 @@ async function openTest(pg, href) {
       } else notes.push(name + ": test bulunamadı");
       // çıkmışlar
       await pg.goto(BASE + "#/cikmis"); await pg.waitForSelector(".cxc", { timeout: 10000 });
-      const cx = await pg.$$eval(".cxc", cs => cs.map(c => c.querySelectorAll(".cxa").length));
+      const cx = await pg.$$eval(".cxc", cs => cs.map(c => c.querySelectorAll(".cxa").length + (c.querySelector("[data-cxall]") ? 1 : 0)));   // "Tüm Dersler" kutusunda PDF olmayabilir
       ok(cx.length && cx.every(n => n >= 2), name + ": çıkmışlar sayfasında test + PDF yan yana değil: " + cx.join(","));
       await shot("8-cikmislar");
       // karma deneme: altta Başla çubuğu
