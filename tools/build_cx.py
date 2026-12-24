@@ -23,11 +23,11 @@ SPEC = {
     "bf": dict(file="bf.json", id="bf-k1-cikmis", course="Biyofizik", code="bf", hoca="Esra M. Aydoğmuş",
                src="biyofizik-kurul-1-cikmislar", title="Kurul 1 Çıkmış Soruları"),
     # Kurul 2 (7 Ara 2026): kaynak PDF'ler Komite 2 çıkmışlarından derse göre ayrıldı; yalnız K2 desteleriyle eşleşir
-    "bk2": dict(file="bk2.json", id="bk-k2-cikmis", course="Biyokimya", code="bk", hoca="Nesrin Özcanlı", kurul="k2", elendi=78,
+    "bk2": dict(file="bk2.json", id="bk-k2-cikmis", course="Biyokimya", code="bk", hoca="Nesrin Özcanlı", kurul="k2", elendi=63,
                 src="biyokimya-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
-    "tb2": dict(file="tb2.json", id="tb-k2-cikmis", course="Tıbbi Biyoloji ve Genetik", code="tb", hoca="Zeynep Akbulut", kurul="k2", elendi=16,
+    "tb2": dict(file="tb2.json", id="tb-k2-cikmis", course="Tıbbi Biyoloji ve Genetik", code="tb", hoca="Zeynep Akbulut", kurul="k2", elendi=7,
                 src="tibbi-biyoloji-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
-    "bf2": dict(file="bf2.json", id="bf-k2-cikmis", course="Biyofizik", code="bf", hoca="Esra M. Aydoğmuş", kurul="k2", elendi=29,
+    "bf2": dict(file="bf2.json", id="bf-k2-cikmis", course="Biyofizik", code="bf", hoca="Esra M. Aydoğmuş", kurul="k2", elendi=26,
                 src="biyofizik-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
     "db2": dict(file="db2.json", id="db-k2-cikmis", course="Davranış Bilimleri", code="db", hoca="Buğra Çetin", kurul="k2", elendi=7,
                 src="davranis-bilimleri-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
@@ -47,6 +47,8 @@ src = V.item(sp["src"])
 KUR = sp.get("kurul", "k1")
 decks = [it for it in V.cat["items"] if it["c"] == sp["course"] and it["k"] in ("slayt", "not", "ozet")
          and (KUR == "k1" or it["g"] == KUR)]
+have = {d["id"] for d in decks}       # sorunun kaynağı aynı kurulun başka dersindeki desteyse (sd) onu da al
+decks += [it for it in V.cat["items"] if it["id"] in {q.get("sd") for q in qs} - have and it["g"] == KUR]
 pages = []
 for d in decks:
     for i, t in enumerate(V.get_json(f"d/{d['x']}/t"), 1):
@@ -139,7 +141,7 @@ for q in data:
     if q["t"] not in topics:
         topics.append(q["t"])
 cfg = {"key": f"cx:{sp['code']}:{KUR}:v1", "title": f"{sp['course']} · {sp['title']}", "sub": f"{len(data)} soru",
-       "eyebrow": f"Kurul {KN[KUR]} · çıkmış sorular", "lede": ("Önceki yılların sınav ve telafi sorularından derlendi; aynı soru birden çok yılda geçtiyse tek soru olarak kondu, açıklamada kaç kez sorulduğu yazar." if KUR != "k1" else "Önceki yılların sınav ve telafi sorularından derlendi.") + " Her açıklamada ilgili slayt ve çıkmışın asıl sayfası var." + (("" if not dropped else f" Karşılığı bu yılın slaytlarında olmayan {dropped} soru geçersiz sayılıp çıkarıldı.") if KUR == "k1" else (f" Bu yılın slaytlarında karşılığı olmayan, iki şıkkı savunulabilen ya da tekrar eden {dropped} soru çıkarıldı." if dropped else "")),
+       "eyebrow": f"Kurul {KN[KUR]} · çıkmış sorular", "lede": ("Önceki yılların sınav ve telafi sorularından derlendi; aynı soru birden çok yılda geçtiyse tek soru olarak kondu, açıklamada kaç kez sorulduğu yazar." if KUR != "k1" else "Önceki yılların sınav ve telafi sorularından derlendi.") + " Her açıklamada ilgili slayt ve çıkmışın asıl sayfası var." + (("" if not dropped else f" Karşılığı bu yılın slaytlarında olmayan {dropped} soru geçersiz sayılıp çıkarıldı.") if KUR == "k1" else (" Bu yılın slaytlarında karşılığı olmayan, iki şıkkı savunulabilen, şekli ya da rakamı okunmayan ve birebir tekrar eden sorular alınmadı." if dropped else "")),
        "courses": [{"code": sp["code"], "short": sp["course"], "long": sp["course"]}], "perQuestion": 1}
 print(report, "çıkarılan", dropped)
 if "--dry" not in sys.argv:
