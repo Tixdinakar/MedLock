@@ -290,6 +290,9 @@ h2.sec-a a .ic{width:16px;height:16px}
 .goslide{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;border:1px solid var(--line-2);background:var(--surface);border-radius:10px;padding:9px 12px;cursor:pointer;text-align:left;color:var(--accent);font-weight:600;font-size:13.5px}
 .goslide small{display:block;color:var(--muted);font-weight:500;font-size:12px}
 .goslide span{flex:1}
+.gsrow{display:flex;gap:8px}
+.gsrow .goslide{min-width:0}
+.gsrow .gsn{flex:none;width:auto}
 .qprog{display:flex;align-items:center;gap:10px;margin:4px 0 14px;font:600 13px var(--f-mono);color:var(--muted)}
 .qprog .prog{flex:1;background:var(--line)}
 .qnav{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
@@ -891,3 +894,7 @@ body:has(>.fsx) #spane .shead{padding-right:58px}
 .keyh{display:none;text-align:center;font-size:13px;color:var(--muted);margin:14px 0 0}
 .keyh kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 7px;margin:0 3px 0 12px}
 @media (hover:hover) and (pointer:fine){.keyh{display:block}}
+
+.qcv{padding:14px;overflow:auto;text-align:center}
+.qcrop{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:14px;min-height:80px}
+.qcrop canvas{display:block;margin:0 auto}

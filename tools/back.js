@@ -242,8 +242,15 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     const fr = await (await pg.waitForSelector(".tpane iframe")).contentFrame();
     await fr.waitForSelector("button.go"); await fr.check('input[name="mode"][value="study"]'); await fr.click("button.go"); await sleep(400);
     await fr.click('[data-act="choose"][data-i="0"]'); await sleep(200); await fr.click(".ml-cx"); await sleep(1500);
+    const k = await pg.evaluate(() => { const c = document.querySelector("#spane .qcrop canvas"); return c && { w: c.getBoundingClientRect().width, h: c.getBoundingClientRect().height, pg: document.querySelectorAll("#spane .pg").length }; });
+    ok(k && k.w > 200 && k.h > 60 && !k.pg, "çıkmışın aslı kesilmiş açılmadı " + JSON.stringify(k));
+    await tap("#spane [data-qall]"); await sleep(1500);
     const q = await pg.evaluate(() => { const d = document.querySelector("#spane .doc"), m = d.querySelector(".qmark"); if (!m) return null; const a = d.getBoundingClientRect(), r = m.getBoundingClientRect(); return { y: r.top - a.top, h: a.height, z: +d.style.getPropertyValue("--z") }; });
     ok(q && q.y > 0 && q.y < q.h * 0.5 && q.z > 1, "çıkmışın aslı sorunun üstünde açılmadı " + JSON.stringify(q));
+    await tap("#spane [data-sclose]"); await sleep(300);
+    await fr.click("[data-mln]"); await sleep(1800);
+    const nt = await pg.evaluate(() => { const t = document.querySelector("#spane .shead .t"), h = document.querySelector("#spane .pg.hl"); return t && h && { t: t.textContent, p: h.dataset.p }; });
+    ok(nt && /not/i.test(nt.t), "Notta oku açılmadı " + JSON.stringify(nt)); log.push("notta oku: " + JSON.stringify(nt));
     await tap("#spane [data-sclose]");
     await tap("#fsb"); await sleep(1000);
     const r = await pg.evaluate(async () => {

@@ -4,8 +4,12 @@
 
 const NAME = "MedLock";
 // Sürüm: büyük güncelleme +0.1 (1.1 → 1.2), küçük düzeltme +0.0.1 (1.1.1 → 1.1.2). Her arayüz değişikliğinde CHANGES'in başına kısa not ekle.
-const VERSION = "2.7.1";
+const VERSION = "2.8";
 const CHANGES = [
+  { v: "2.8", d: "2026-12-24", l: [
+    "Çıkmışın aslı artık bütün sayfayı değil, yalnız o soruyu gösteriyor; istersen altındaki “Bütün sayfayı gör”",
+    "Slayt kısa ya da yetersizse yanında “Notta oku”: konunun anlatıldığı not sayfasını testten çıkmadan açar",
+    "Tekrar’da da çıkmış soruların aslına bakılabiliyor"] },
   { v: "2.7.1", d: "2026-12-23", l: ["Bilgisayarda kartlar klavyeyle: sağ ok Bildim, sol ok Bilemedim (kartı çevirmeden de geçer), Boşluk kartı çevirir"] },
   { v: "2.7", d: "2026-12-23", l: [
     "Yanlışları yeniden çözünce ya da yeni denemeye başlayınca ilk sonucun artık silinmiyor: oranlar, cevapların ve emin olmadıkların sonuç sayfasındaki “Diğer denemelerin” listesinde duruyor",
@@ -288,7 +292,7 @@ const CHANGES = [
   { v: "1.0", l: ["İlk sürüm: kütüphane, slaytlar, testler ve “Slayta git”, tekrar listesi, arama, Anatomi Latincesi, cihazlar arası senkron"] },
 ];
 const vcmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-const APPV = "254b84102f";                            // arayüz sürümü; tools/medlock.py stamp yazar
+const APPV = "81d7379688";                            // arayüz sürümü; tools/medlock.py stamp yazar
 const INT = [1, 3, 7, 14, 30];             // Leitner aralıkları (gün)
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -2106,6 +2110,7 @@ function openSlide(docId, pages, est, start, qid) {
   const hq = pages.map(p => (isEst(p) && est instanceof Set ? "~" : "") + p).join(",") + (est === true ? "&e=1" : "");
   const it = S.byId[docId];
   if (!it) return toast("Bu kaynak henüz kütüphanede yok.");
+  const qk = it.k === "cikmis" && (it.qb || {})[qid], kes = qk && !qk[5] && qk;       // 2.8: çıkmışın aslı yalnız o soru kesilmiş hâlde açılır
   const wasOpen = $("#spane") && !$("#spane").hidden;
   closeSlide(true);
   let pane = $("#spane");
@@ -2113,12 +2118,64 @@ function openSlide(docId, pages, est, start, qid) {
   pane.hidden = false;
   pane.innerHTML = '<div class="shead"><button class="ibtn" data-sclose aria-label="Kapat">' + icon(innerWidth < 900 ? "back" : "close") + '</button><div class="t">' + esc(it.t)
     + "<small>" + (est === true ? "Tahmini " : "") + (it.k === "slayt" ? "slayt " : "sayfa ") + esc(pages.length > 6 ? pages.length + " sayfa işaretli" : pages.map(p => (isEst(p) && est instanceof Set ? "~" : "") + p).join(", ")) + " · " + esc(it.c) + '</small></div><button type="button" class="ibtn" data-szoom title="Yakınlaştır" aria-label="Yakınlaştır">' + icon("zoom") + '</button><button type="button" class="ibtn" data-sfull title="Tam ekran">' + icon("expand") + '</button></div><div class="doc"></div>';
-  pane._v = mountDoc($(".doc", pane), it, start, { highlight: pages, est });
-  paneZoom(pane, start, (it.qb || {})[qid], (PS.get("rot", {})[it.x + "/" + start] || {}).a);
+  const butun = () => {
+    pane._v = mountDoc($(".doc", pane), it, start, { highlight: pages, est });
+    paneZoom(pane, start, (it.qb || {})[qid], (PS.get("rot", {})[it.x + "/" + start] || {}).a);
+  };
+  if (kes) paneCrop(pane, it, start, kes, butun); else butun();
   $("[data-sclose]", pane).onclick = () => closeSlide(false);
   $("[data-sfull]", pane).onclick = () => (pane._full ? spFull(pane, false) : spFull(pane, true));
   if (!wasOpen || !slideTok) slideTok = ovOpen(() => closeSlide(true));   // telefonun geri tuşu paneli kapatsın
   S.cleanup.push(() => { slideTok = null; closeSlide(true); });
+}
+// 2.8 (Buğra: "hâlâ kocaman sayfada kısa soruyu aramam gerekiyor"): sayfadan yalnız sorunun olduğu yer kesilir; altında "Bütün sayfayı gör".
+// qb[6]: soru kâğıda yan basılmışsa okunur hâle getiren döndürme (90/180/270)
+function paneCrop(pane, it, page, qb, butun) {
+  const d = $(".doc", pane), zb = $("[data-szoom]", pane);
+  d.classList.add("qcv");
+  d.innerHTML = '<div class="qcrop"><div class="loading"><div class="spin"></div></div></div><button type="button" class="btn ghost" data-qall>Bütün sayfayı gör</button>';
+  const hepsi = () => { d.classList.remove("qcv"); d.innerHTML = ""; zb.onclick = null; butun(); };
+  $("[data-qall]", d).onclick = hepsi;
+  (async () => {
+    try {
+      const im = new Image(); im.src = await pageURL(it, page); await im.decode();
+      if (!d.isConnected || !d.classList.contains("qcv")) return;
+      const W = im.naturalWidth, H = im.naturalHeight, m = qb[4] * W / 100, a = qb[6] || 0;
+      const x0 = Math.max(0, qb[0] * W / 100 - 1.5 * m), y0 = Math.max(0, qb[1] * H / 100 - m * .9), x1 = Math.min(W, (qb[0] + qb[2]) * W / 100 + 1.5 * m), y1 = Math.min(H, (qb[1] + qb[3]) * H / 100 + 1.3 * m);
+      const w = x1 - x0, h = y1 - y0, yan = a % 180, c = document.createElement("canvas");
+      c.width = yan ? h : w; c.height = yan ? w : h;
+      const g = c.getContext("2d"); g.translate(c.width / 2, c.height / 2); g.rotate(a * Math.PI / 180); g.drawImage(im, x0, y0, w, h, -w / 2, -h / 2, w, h);
+      const box = $(".qcrop", d); box.innerHTML = ""; box.append(c);
+      let z = 0;
+      // satır boyu en az 10,5 px (dar ekranda yana kayar), en çok 24 px
+      const boy = () => { const cw = box.clientWidth, k = c.width / m; c.style.width = Math.round(Math.max(Math.min(cw, 24 * k), Math.min(10.5 * k, cw * 2.2)) * [1, 1.5, 2.2][z]) + "px"; };
+      boy(); pane._fit = () => { if (box.isConnected) boy(); };
+      if (window.ResizeObserver) new ResizeObserver(() => pane._fit()).observe(box);
+      zb.onclick = () => { z = (z + 1) % 3; boy(); };
+    } catch (e) { hepsi(); }
+  })();
+}
+// 2.8: slayt kısa kalıyorsa konunun anlatıldığı not sayfası. Notlarda her konunun yanında slayt numarası yazar: önce o numara, sonra sorunun kelimeleri.
+const notFor = deckId => { const a = docsFor(deckId).filter(i => !i.u && !/el notu/i.test(i.t)); return a.find(i => i.k === "not") || a[0]; };
+function notPage(T, pages, q) {
+  const kel = s => Array.from(new Set(tnorm(strip(String(s || ""))).split(" ").filter(w => w.length > 4).map(w => w.slice(0, 6))));
+  const dogru = kel(q && q.o && q.o[q.a]), kok = kel(q && [q.q].concat(q.l || [], q.q2 || "").join(" "));
+  const F = T.map(x => fold(String(x || ""))), idf = w => Math.log((F.length + 1) / (F.filter(f => f.includes(w)).length + .5));
+  let best = 1, bs = -1;
+  T.forEach((x, i) => {
+    let sc = 0;
+    for (const m of String(x || "").matchAll(/(?:\bs\.|slayt(?:lar)?)\s*((?:\d+\s*(?:[–-]\s*\d+)?\s*(?:,|ve|\/)?\s*)+)/gi)) for (const y of m[1].matchAll(/(\d+)(?:\s*[–-]\s*(\d+))?/g)) {
+      const a = +y[1], b = +(y[2] || a); if (b >= a && b - a < 40 && pages.some(p => p >= a && p <= b)) sc = Math.max(sc, 11 / Math.sqrt(1 + (b - a) / 2));
+    }
+    dogru.forEach(w => { if (F[i].includes(w)) sc += 1.2 * Math.max(0, idf(w)); }); kok.forEach(w => { if (F[i].includes(w)) sc += .6 * Math.max(0, idf(w)); });
+    if (sc > bs) { bs = sc; best = i + 1; }
+  });
+  return best;
+}
+async function openNot(deckId, pages, q) {
+  const o = notFor(deckId); if (!o) return;
+  let T; try { T = await loadTexts(o); } catch (e) { return toast("Not açılamadı; internet bağlantını denetle."); }
+  const n = o.n - (o.lg || 0); openSlide(o.id, [Math.min(n, notPage(T.slice(0, n), pages, q))], false);
 }
 // 2.6.3: slayt panelinde yakınlaştırma (büyüteç sürgü açar, çift dokunma 1× ↔ okunur boy). Çıkmışın aslında sorunun
 // sayfadaki yeri biliniyorsa (katalogda qb: [sol, üst, en, boy, satır boyu, yok?], tools/cx_yer.py) o soru okunur boyda açılır ve işaretlenir.
@@ -2354,7 +2411,8 @@ window.MLBridge = function (win) {
     const b = e.target.closest && e.target.closest("[data-ml],[data-mld]");
     if (!b) return;
     e.preventDefault();
-    if (b.dataset.ml) { const r = C.blob.refs[b.dataset.ml]; if (r) openSlide(r[0], r[1], r[2]); }
+    if (b.dataset.mln) { const r = C.blob.refs[b.dataset.ml]; if (r) openNot(r[0], r[1], C.byQ[b.dataset.ml]); }
+    else if (b.dataset.ml) { const r = C.blob.refs[b.dataset.ml]; if (r) openSlide(r[0], r[1], r[2]); }
     else if (b.dataset.mlh) {
       const h = b.dataset.mlh.split(",");
       openSlide(b.dataset.mld, h.map(x => +x.replace("~", "")), new Set(h.filter(x => x[0] === "~").map(x => +x.slice(1))), +b.dataset.mlp);
@@ -2366,7 +2424,8 @@ window.MLBridge = function (win) {
     btn(qid) {
       const r = C.blob.refs[qid], d = r && S.byId[r[0]];
       if (!d) return cxOrig(C.byQ[qid]);
-      return '<button type="button" class="ml-go" data-ml="' + esc(qid) + '">' + icon("slide", "ml-ic") + '<span class="ml-t">Slayta git<small>' + esc(d.t) + " · " + (r[2] ? "tahmini " : "") + pagesLabel(d, r[1]) + '</small></span><span class="ml-arrow">→</span></button>' + cxOrig(C.byQ[qid]);
+      return '<div style="display:flex;gap:8px"><button type="button" class="ml-go" data-ml="' + esc(qid) + '">' + icon("slide", "ml-ic") + '<span class="ml-t">Slayta git<small>' + esc(d.t) + " · " + (r[2] ? "tahmini " : "") + pagesLabel(d, r[1]) + '</small></span><span class="ml-arrow">→</span></button>'
+        + (notFor(d.id) ? '<button type="button" class="ml-go" style="flex:none;width:auto" data-mln="1" data-ml="' + esc(qid) + '"><span class="ml-t">Notta oku<small>konu anlatımı</small></span></button>' : "") + "</div>" + cxOrig(C.byQ[qid]);
     },
     guess(qid) { return (C.guessed || (C.guessed = new Set())).has(qid) ? '<span class="ml-rep ml-gsd">Tekrar listesine eklendi · yarın sorulacak</span>' : '<button type="button" class="ml-rep ml-gss" data-mlg="' + esc(qid) + '" title="Doğru ama emin değildim">Tahmin ettim · tekrara ekle</button>'; },
     ozet(ids, t) { return ozetLink(C, ids, t); },
@@ -2396,11 +2455,15 @@ window.MLBridge = function (win) {
   };
 };
 // Çıkmış sorusunun açıklamasındaki "Çıkmışın aslı: <PDF adı>, sayfa N" dokunulabilir olsun
-function cxOrig(q) {
+function cxRef(q) {
   const m = q && String(q.e || "").replace(/<\/?[a-z!][^>]*>/gi, " ").match(/Çıkmışın asl[ıi]\s*:\s*([^,]+?),\s*(?:sayfa|s\.)\s*(\d+)(?:\s*·\s*([^\n]+?))?\s*$/m);
   if (!m) return "";
   const t = fold(m[1].trim()), d = S.cat.items.find(i => i.k === "cikmis" && fold(i.t) === t) || S.cat.items.find(i => i.k === "cikmis" && fold(i.t).startsWith(t.slice(0, 18)));
-  if (!d) return "";
+  return d ? { d, m } : "";
+}
+function cxOrig(q) {
+  const x = cxRef(q); if (!x) return "";
+  const { d, m } = x;
   return '<button type="button" class="ml-go ml-cx" data-mld="' + d.id + '" data-mlp="' + m[2] + '" data-est="0" data-mlq="' + esc(q.id) + '">' + icon("star", "ml-ic") + '<span class="ml-t">Çıkmışın aslı<small>' + esc(d.t) + " · sayfa " + m[2] + (m[3] ? " · " + esc(m[3]) : "") + '</small></span><span class="ml-arrow">→</span></button>';
 }
 // Doğru ama tahminle bilinen soru tekrar listesine girer (yarın sorulur, aralık uzamaz)
@@ -3017,11 +3080,18 @@ function qHTML(q) {
     + (q.q2 ? '<p class="stem">' + q.q2 + "</p>" : "");
 }
 function slideBtn(blob, qid) {
-  const r = blob.refs && blob.refs[qid], d = r && S.byId[r[0]];
-  if (!d) return "";
-  return '<button class="goslide" data-gs="' + esc(r[0]) + '" data-p="' + r[1].join(",") + '" data-e="' + (r[2] ? 1 : 0) + '">' + icon("slide") + "<span>Slayta git<small>" + esc(d.t) + " · " + (r[2] ? "tahmini " : "") + pagesLabel(d, r[1]) + "</small></span>→</button>";
+  const r = blob.refs && blob.refs[qid], d = r && S.byId[r[0]], q = (blob.data || []).find(x => x.id === qid), cx = cxRef(q);
+  GNQ.set(qid, { r, q });
+  const cb = cx ? '<button class="goslide" data-gc="' + esc(qid) + '">' + icon("star") + "<span>Çıkmışın aslı<small>" + esc(cx.d.t) + " · sayfa " + cx.m[2] + "</small></span>→</button>" : "";
+  if (!d) return cb;
+  return '<div class="gsrow"><button class="goslide" data-gs="' + esc(r[0]) + '" data-p="' + r[1].join(",") + '" data-e="' + (r[2] ? 1 : 0) + '">' + icon("slide") + "<span>Slayta git<small>" + esc(d.t) + " · " + (r[2] ? "tahmini " : "") + pagesLabel(d, r[1]) + "</small></span>→</button>"
+    + (notFor(d.id) ? '<button class="goslide gsn" data-gn="' + esc(qid) + '"><span>Notta oku<small>konu anlatımı</small></span></button>' : "") + "</div>" + cb;
 }
+const GNQ = new Map();
 document.addEventListener("click", e => {
+  const n = e.target.closest("[data-gn]"), c = e.target.closest("[data-gc]");
+  if (n) { const g = GNQ.get(n.dataset.gn); if (g && g.r) openNot(g.r[0], g.r[1], g.q); return; }
+  if (c) { const g = GNQ.get(c.dataset.gc), x = g && cxRef(g.q); if (x) openSlide(x.d.id, [+x.m[2]], false, 0, c.dataset.gc); return; }
   const b = e.target.closest("[data-gs]");
   if (b) openSlide(b.dataset.gs, b.dataset.p.split(",").map(Number), b.dataset.e === "1");
 });
