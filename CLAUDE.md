@@ -204,6 +204,13 @@ Hedef takvim (K1 işiyle çakışırsa önce K1):
 - [ ] Şubat: B (önce takip, sonra yorum) ve Claude'a rapor
 - 1–15 Mart: K3 sınavı öncesi yeni özellik yok
 
+## Tekrar ve hesap geliştirmeleri (25 Ara 2026, Buğra listeye alınmasını onayladı; arayüze henüz bir şey eklenmedi)
+Ortak ölçü: yeni menü yok, var olan ekran iyileşir; elle veri girişi istenmez; sunucu ve yapay zekâ gerekmez. Sırayla:
+- [ ] 1. Günlük tekrar payı: Tekrar'da (`viewReview`, `srsDue`) birikmiş liste yerine o günün 25 sorusu; öncelik yaklaşan sınavın dersi, sonra çok kez yanlış yapılanlar. Kalan sorular silinmez, "bekleyen N" küçük yazıyla görünür; isteyen "Hepsini çalış"la devam eder. Sınavdan önceki son tur (`examBackKey`) ve final dönemi bu paya takılmasın. Ölçü: bekleyen sayı azalıyor mu.
+- [ ] 2. Sayıları değişen hesap soruları: `cz`li soruya şablon (değişkenler, aralıklar, formül); her açılışta yeni sayı, şıklar ve `cz`/`ct` adımları da formülden kurulur, çeldiriciler tipik hatalardan (ters sıra, birim, unutulan adım). Sayılar hesap makinesi istemesin, şıklar çakışmasın, her şablon çok sayıda denemeyle kodla doğrulansın. "Kurul 2 sınavından çıkan ölçüler" 3. maddeyle birlikte ele al; hocanın "sormam" dediği hesaplara şablon yazma. Önce Biyoistatistik ve Biyofizik. Ölçü: yeni sayıyla ilk cevapta doğru oranı.
+- [ ] 3. Tekrarlanan yanlışa benzer soru: 3+ kez yanlış yapılan soruda, açıklamadan sonra aynı bilgiyi başka açıdan soran havuzdaki bir soru (`sib`; yoksa aynı deste ve konu); altta seçilen şıkkın neden yanlış olduğunu tek satırla söyle. Soru uydurulmaz. Ölçü: bu soruların sonraki tekrarda doğru oranı.
+Elenen: günlük soru üst sınırı (sorun çok çözmek değil, geç başlamak). Yerine uzun süredir açılmamış ders için uyarı düşünülebilir; Buğra'ya ayrıca sorulmadı.
+
 ## Tekrar, sınav öncesi ve final dönemi
 Aralıklar 1, 3, 7, 14, 30 gün; yanlışta kutu bir basamak geri iner (sıfırlanmaz), soru ertesi gün gelir. "Tahmin ettim" (testte ve tekrarda doğru cevaptan sonra): yarın yeniden sorulur, aralık uzamaz. Yaklaşan sınavın (7 gün içinde; kurul sonu ya da `sinavlar`) soruları önce gelir; sınavdan önceki 3 gün (`EXW`) o sınavın öğrenilmiş soruları bir kez daha sorulur (son tur, `xr`). Şıklar her seferinde karışır ("hepsi", "I ve II" gibi şıkka dayanan sorular hariç, `NOSHUF`).
 `donemler[].final` aralığında Tekrar listesine öğrenilmiş (m=1) sorular bir kez daha gelir (doğruysa yine öğrenilmiş kalır, yanlışsa normal aralıklara döner), ana sayfada "Final dönemi" kartı ve bütün kurullardan "Final denemesi" (#/karma?final=1) çıkar. Uzun SRS aralığı yok. Tarihler belli olunca `final` komutuyla güncelle.
