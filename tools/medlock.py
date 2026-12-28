@@ -380,7 +380,7 @@ def add_doc(V, pdf=None, rendered=None, **meta):
         it["src"] = meta["src"]
     if meta.get("sub"):
         it["m"] = meta["sub"]
-    for k in ("dq", "al", "src", "m", "u", "kn", "dz"):     # yeniden eklemede eski alanları koru
+    for k in ("dq", "al", "src", "m", "u", "kn", "dz") + (("hv", "yz") if old.get("n") == n else ()):     # yeniden eklemede eski alanları koru
         if k not in it and k in old:
             it[k] = old[k]
     V.upsert(it)
