@@ -72,7 +72,7 @@ Yeni testte konu adlarını (`t`) aynı dersin mevcut testlerindeki adlarla ayn�
 Seçmeli dersler (ör. TIP253 "Kanser ve Kök Hücre") ortak derstir: `--kurul ortak` (Buğra için "seçmeli" = "ortak ders"; ayrı grup açma).
 **Seçmeli/ortak derslere (Ekoloji, Kanser ve Kök Hücre, ATA 151 · Türk Dili I ve sonradan gelenler) Buğra açıkça istemedikçe hiçbir şey ekleme**: soru, test, kart, not/özet, lejant üretme, önerme de (27 Kas, Buğra'nın kuralı). Drive denetiminde bu derslere yeni dosya gelirse ekleme, raporda yalnız bildir.
 
-29 Ara 2026, Buğra istedi: `td-final-den` "Türk Dili I Final Denemesi" (91 soru, id `tdf###`), yalnız hocanın "Final Sınavı Çalışma Notları" (.docx) dosyasından; nottaki 11 sınav konusunun hepsi. Notun kendisi MedLock'a eklenmedi. Bu izin yalnız bu deneme içindi; ortak ders kuralı aynen geçerli.
+29 Ara 2026, Buğra istedi: `td-final-den` "Türk Dili I Final Denemesi" (91 soru, id `tdf###`), yalnız hocanın "Final Sınavı Çalışma Notları" (.docx) dosyasından; nottaki 11 sınav konusunun hepsi. Notun kendisi MedLock'a eklenmedi. Aynı gün, Buğra ders notunu ve hocanın sınav duyurusunu atınca: `ata-final-den` "ATA 151 Final Denemesi" (94 soru, id `atf###`), yalnız ders notu s. 1–49'dan; Lozan duyurudaki konu listesinde yok, sorulmadı. Bu izinler yalnız bu iki deneme içindi; ortak ders kuralı aynen geçerli.
 
 Ders adları: "Tıbbi Biyoloji ve Genetik", "Biyokimya", "Biyofizik", "Tıp Tarihi", "Biyoistatistik", "Davranış Bilimleri", "Anatomi" (K2, Deniz Ay; terminoloji ve Latince desteleri, 24 Kas), "ATA 151 · Türk Dili I". Drive'daki "Psikoloji" ve "DavranışBilimleri" klasörleri "Davranış Bilimleri"ne gider (`COURSE_RENAME`, `FOLDER_COURSE`). Yeni ders gelirse Drive klasör adını kullan.
 
