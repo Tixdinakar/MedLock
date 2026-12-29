@@ -48,7 +48,7 @@ KURULLAR = [
     {"id": "k1", "no": "I", "name": "Temel Bilimler I", "start": "2026-09-07", "end": "2026-10-23", "dn": "d1"},
     {"id": "k2", "no": "II", "name": "Temel Bilimler II", "start": "2026-10-26", "end": "2026-12-25", "dn": "d1"},
     {"id": "k3", "no": "III", "name": "Temel Bilimler III", "start": "2026-12-28", "end": "2027-03-15", "dn": "d1"},
-    {"id": "k4", "no": "IV", "name": "Temel Bilimler IV", "start": "2027-03-16", "end": "2027-05-14", "dn": "d1"},
+    {"id": "k4", "no": "IV", "name": "Temel Bilimler IV", "start": "2027-03-16", "end": "2027-05-20", "dn": "d1"},
 ]
 ORTAK = {"id": "ortak", "name": "Ortak Dersler", "dn": "d1"}
 
@@ -1275,8 +1275,8 @@ def print_plan(V, only=None):
 # --- Akademik takvim (Buğra her ay okulun aylık programını .xlsx olarak atar) ---
 TK_DEPT = [("BİYOİSTATİSTİK", "Biyoistatistik"), ("RUH SAĞLIĞI", "Davranış Bilimleri"), ("TIBBİ BİYOLOJİ", "Tıbbi Biyoloji ve Genetik"),
            ("BİYOKİMYA", "Biyokimya"), ("BİYOFİZİK", "Biyofizik"), ("ANATOMİ", "Anatomi"), ("TIP TARİHİ", "Tıp Tarihi"),
-           ("HİSTOLOJİ", "Histoloji ve Embriyoloji"), ("FİZYOLOJİ", "Fizyoloji")]
-TK_SKIP = re.compile(r"serbest çalışma|öğle arası|ingilizce|seçmeli|kug|atatürk|türk dili|mükkam|toplantı|sınav", re.I)
+           ("HİSTOLOJİ", "Histoloji ve Embriyoloji"), ("FİZYOLOJİ", "Fizyoloji"), ("MİKROBİYOLOJİ", "Tıbbi Mikrobiyoloji")]
+TK_SKIP = re.compile(r"serbest çalışma|öğle arası|ingilizce|seçmeli|kug|atatürk|türk dili|mükkam|toplantı|sınav|kongre|klinik yansımalar|klinik araştırma ekosistemi", re.I)
 
 
 def takvim_ekle(V, path):
