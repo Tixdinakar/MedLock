@@ -31,6 +31,9 @@ SPEC = {
                 src="biyofizik-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
     "db2": dict(file="db2.json", id="db-k2-cikmis", course="Davranış Bilimleri", code="db", hoca="Buğra Çetin", kurul="k2", elendi=7,
                 src="davranis-bilimleri-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
+    # Kurul 3 (29 Ara 2026): K1 çıkmış PDF'indeki, konusu bu yıl K3'te işlenen sorular; yeni K3 destesi gelince buraya ekle
+    "bk3": dict(file="bk3.json", id="bk-k3-cikmis", course="Biyokimya", code="bk", hoca="Nesrin Özcanlı", kurul="k3", date="2026-12-29T18:00",
+                src="biyokimya-kurul-1-cikmislar", title="Kurul 3 Çıkmış Soruları"),
 }
 KN = {"k1": "I", "k2": "II", "k3": "III", "k4": "IV"}
 L = ["A", "B", "C", "D", "E"]

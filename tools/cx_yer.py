@@ -103,6 +103,7 @@ def main():
     V = M.Vault(M.REPO)
     bak = sys.argv[sys.argv.index("--bak") + 1] if "--bak" in sys.argv else None
     tests = {i["id"]: i for i in V.cat["items"]}
+    topla = collections.defaultdict(dict)          # aynı PDF'ten iki test olabilir (bk K1 ve K3): yerler birleşir
     pool = ThreadPoolExecutor(os.cpu_count() or 2)
     for it in V.cat["items"]:
         if it["k"] != "test" or not it.get("cx"):
@@ -164,7 +165,7 @@ def main():
                 os.makedirs(bak, exist_ok=True); im.save(f"{bak}/{it['id']}-{p:02d}.jpg", quality=70)
         print(it["id"], "bulundu", sum(len(b) == 5 or not b[5] for b in qb.values()), "yok", len(yok), yok)
         if qb:
-            src["qb"] = qb
+            topla[src["id"]].update(qb); src["qb"] = topla[src["id"]]
     if "--dry" not in sys.argv:
         V.save()
 

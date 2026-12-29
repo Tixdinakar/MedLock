@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import medlock as M
 
 ALAN = ("cz", "ct", "cn", "ck")
-KOD = {"bkcx": "bk", "tbcx": "tb", "bfcx": "bf", "bk2cx": "bk2", "tb2cx": "tb2", "bf2cx": "bf2", "db2cx": "db2"}
+KOD = {"bkcx": "bk", "tbcx": "tb", "bfcx": "bf", "bk2cx": "bk2", "tb2cx": "tb2", "bf2cx": "bf2", "db2cx": "db2", "bk3cx": "bk3"}
 
 
 def sayilar(s):
