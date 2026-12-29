@@ -51,7 +51,12 @@ async function openTest(pg, href) {
       const libOrder = await pg.$$eval(".page > *", xs => xs.map(x => x.getAttribute("href") || x.className));
       ok(libOrder[0] && libOrder[0].includes("#/cikmis"), name + ": Kütüphane'nin başında Çıkmışlar yok");
       ok(libOrder[libOrder.length - 1] && libOrder[libOrder.length - 1].includes("#/sozluk"), name + ": Anatomi Latincesi Kütüphane'nin sonunda değil");
-      const kurul = await pg.evaluate(() => (document.querySelector(".kurul:has(.st.now)") || document.querySelector(".kurul")).getAttribute("href"));   // 1.12: kurullar sırayla; şu anki kurul
+      let kurul = await pg.evaluate(() => (document.querySelector(".kurul:has(.st.now)") || document.querySelector(".kurul")).getAttribute("href"));   // 1.12: kurullar sırayla; şu anki kurul
+      // yeni başlayan kurulda henüz soru yoksa önceki kurulla dene (29 Ara 2026: Kurul 3'ün ilk günleri)
+      if (await pg.evaluate(h => !/[1-9]\d* soru/.test(document.querySelector('.kurul[href="' + h + '"]').textContent), kurul)) {
+        const dolu = await pg.$$eval(".kurul", ks => ks.filter(k => /[1-9]\d* soru/.test(k.textContent) && !k.classList.contains("wide")).map(k => k.getAttribute("href")));
+        if (dolu.length) kurul = dolu[dolu.length - 1];
+      }
       await pg.goto(BASE + kurul); await pg.waitForSelector(".course");
       ok(!(await pg.$(".course .h")), name + ": kurul sayfasında hoca adı var");
       await shot("2-kurul");
