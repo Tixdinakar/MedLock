@@ -31,6 +31,10 @@ SPEC = {
                 src="biyofizik-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
     "db2": dict(file="db2.json", id="db-k2-cikmis", course="Davranış Bilimleri", code="db", hoca="Buğra Çetin", kurul="k2", elendi=7,
                 src="davranis-bilimleri-kurul-2-cikmislar", title="Kurul 2 Çıkmış Soruları"),
+    # Bu yılın gerçek sınavı ayrı test: cfg anahtarı (key) tb2 ile çakışmasın, sorular sırasıyla kalsın
+    "tb26": dict(file="tb26.json", id="tb-k2-2026-sinavi", course="Tıbbi Biyoloji ve Genetik", code="tb", hoca="Zeynep Akbulut", kurul="k2", date="2026-12-30T11:00",
+                 src="tibbi-biyoloji-kurul-2-sinavi-2026", title="Kurul 2 Sınavı 2026–27", key="cx:tb:k2:2026",
+                 lede="Bu yılın gerçek Kurul 2 sınavı; sorular sınavdaki sırasıyla. Hocanın iptal ettiği soru ile iki şıkkı okunamayan soru teste alınmadı."),
     # Kurul 3 (29 Ara 2026): K1 çıkmış PDF'indeki, konusu bu yıl K3'te işlenen sorular; yeni K3 destesi gelince buraya ekle
     "bk3": dict(file="bk3.json", id="bk-k3-cikmis", course="Biyokimya", code="bk", hoca="Nesrin Özcanlı", kurul="k3", date="2026-12-29T18:00",
                 src="biyokimya-kurul-1-cikmislar", title="Kurul 3 Çıkmış Soruları"),
@@ -143,8 +147,8 @@ topics = []
 for q in data:
     if q["t"] not in topics:
         topics.append(q["t"])
-cfg = {"key": f"cx:{sp['code']}:{KUR}:v1", "title": f"{sp['course']} · {sp['title']}", "sub": f"{len(data)} soru",
-       "eyebrow": f"Kurul {KN[KUR]} · çıkmış sorular", "lede": ("Önceki yılların sınav ve telafi sorularından derlendi; aynı soru birden çok yılda geçtiyse tek soru olarak kondu, açıklamada kaç kez sorulduğu yazar." if KUR != "k1" else "Önceki yılların sınav ve telafi sorularından derlendi.") + " Her açıklamada ilgili slayt ve çıkmışın asıl sayfası var." + (("" if not dropped else f" Karşılığı bu yılın slaytlarında olmayan {dropped} soru geçersiz sayılıp çıkarıldı.") if KUR == "k1" else (" Bu yılın slaytlarında karşılığı olmayan, iki şıkkı savunulabilen, şekli ya da rakamı okunmayan ve birebir tekrar eden sorular alınmadı." if dropped else "")),
+cfg = {"key": sp.get("key", f"cx:{sp['code']}:{KUR}:v1"), "title": f"{sp['course']} · {sp['title']}", "sub": f"{len(data)} soru",
+       "eyebrow": f"Kurul {KN[KUR]} · çıkmış sorular", "lede": sp["lede"] if sp.get("lede") else ("Önceki yılların sınav ve telafi sorularından derlendi; aynı soru birden çok yılda geçtiyse tek soru olarak kondu, açıklamada kaç kez sorulduğu yazar." if KUR != "k1" else "Önceki yılların sınav ve telafi sorularından derlendi.") + " Her açıklamada ilgili slayt ve çıkmışın asıl sayfası var." + (("" if not dropped else f" Karşılığı bu yılın slaytlarında olmayan {dropped} soru geçersiz sayılıp çıkarıldı.") if KUR == "k1" else (" Bu yılın slaytlarında karşılığı olmayan, iki şıkkı savunulabilen, şekli ya da rakamı okunmayan ve birebir tekrar eden sorular alınmadı." if dropped else "")),
        "courses": [{"code": sp["code"], "short": sp["course"], "long": sp["course"]}], "perQuestion": 1}
 print(report, "çıkarılan", dropped)
 if "--dry" not in sys.argv:
