@@ -140,14 +140,32 @@ def formul(V, g, src=None, al=None):
     return it
 
 
+# Haftalık denemede iki kat ağırlık: Buğra'nın haftalık oturuşlarında çalıştığı büyük dersler (CLAUDE.md "Kurul 3 çalışma düzeni")
+AGIR = {"k3": {"Anatomi", "Biyokimya", "Tıbbi Biyoloji ve Genetik"}}
+
+
+def islendi(V, g, K, bugun):
+    """{deste: en son işlendiği gün, henüz işlenmediyse ""}. Gün okul takviminden: hoca slaytları toplu gönderebiliyor
+    (Fizyoloji, 29 Ara), dosya tarihi yanıltır. Takvimde karşılığı olmayan destede dosya tarihi."""
+    es, L, anl = V.cat.get("takvim_es", {}), desteler(V, g), collections.defaultdict(list)
+    for e in V.cat.get("takvim") or []:
+        if e.get("chk") and K["start"] <= e["d"] <= K["end"]:
+            m = M._tk_match(e, [i for i in L if i["c"] == e["c"]], es)
+            if isinstance(m, dict):
+                anl[m["id"]].append(e["d"])
+    son = lambda x: max([d for d in x if d <= bugun], default="")
+    return {i["id"]: son(anl.get(i["id"]) or [i["d"][:10]]) for i in L}
+
+
 def hafta(V, g, bugun=None, n=20, dry=False):
-    """Çoğu (en az 3/4) son 7 günün destelerinden, kalanı önceki haftalardan. Sorular mevcut testlerden (yeni soru yazılmaz)."""
+    """Çoğu (en az 3/4) son 7 günde işlenen destelerden, kalanı önceki haftalardan. Sorular mevcut testlerden (yeni soru yazılmaz)."""
     bg = datetime.date.fromisoformat(bugun) if bugun else datetime.date.today()
     K = next(k for k in V.cat["kurullar"] if k["id"] == g)
     no = (bg - datetime.date.fromisoformat(K["start"])).days // 7 + 1
     ident, bas = f"{g}-hafta-{no:02d}", (bg - datetime.timedelta(days=6)).isoformat()
-    D = {i["id"]: i for i in desteler(V, g) if i["d"][:10] <= bg.isoformat()}
-    yeni = {d for d, i in D.items() if i["d"][:10] >= bas}
+    gun = islendi(V, g, K, bg.isoformat())
+    D = {i["id"]: i for i in desteler(V, g) if gun[i["id"]]}
+    yeni = {d for d in D if gun[d] >= bas}
     onceki = {q["id"] for i in V.cat["items"] if re.fullmatch(g + r"-hafta-\d+", i["id"]) and i["id"] != ident for q in V.get_json("d/" + i["x"])["data"]}
     sib, HV = V.cat.get("sib") or {}, {}
     for d, i in D.items():
@@ -177,14 +195,14 @@ def hafta(V, g, bugun=None, n=20, dry=False):
             kalan = [x for x in H if x[1] in havuz and x[2]["id"] not in kume and sib.get(x[3] + "|" + x[2]["id"]) not in kume]
             if not kalan:
                 return
-            x = min(kalan, key=lambda y: (say[y[1]] / (1 + D[y[1]]["n"] / 60), -y[0]))
+            x = min(kalan, key=lambda y: (say[y[1]] / (1 + D[y[1]]["n"] / 60) / (2 if D[y[1]]["c"] in AGIR.get(g, ()) else 1), -y[0]))
             sec.append(x); say[x[1]] += 1; kume.add(x[2]["id"])
             s = sib.get(x[3] + "|" + x[2]["id"])
             if s:
                 kume.add(s)
     eski = set(D) - yeni
     if not yeni:
-        print(f"{ident}: son 7 günde yeni deste yok (tatil?), deneme kurulmadı"); return None
+        print(f"{ident}: son 7 günde işlenen deste yok (tatil?), deneme kurulmadı"); return None
     al(yeni, n - (n // 4 if eski else 0)); al(eski, n - len(sec)); al(yeni, n - len(sec))
     yn = sum(x[1] in yeni for x in sec)
     print(f"{ident}: {len(sec)} soru ({yn} bu haftadan, {len(sec) - yn} önceki haftalardan) ·", ", ".join(f"{D[d]['t']} {k}" for d, k in say.most_common()))
